@@ -5,8 +5,11 @@
       <el-main>
         <el-header v-if="!chatRoute && !ownHeader && !adminSection"><Header :toolbar="!phone" /></el-header>
         <AdminNav v-if="adminSection" :phone="phone" />
-        <MailTabs v-if="mailSection && !(phone && route.name === 'content')" />
-        <Main />
+        <MailTabs v-if="!workspace && mailSection && !(phone && route.name === 'content')" />
+        <div class="workspace-grid" :class="{'workspace-active':workspace,'workspace-detail':workspaceDetail}">
+          <ConversationWorkspace v-if="workspace" v-show="!phone || !workspaceDetail" />
+          <Main v-show="!workspace || !phone || workspaceDetail" />
+        </div>
       </el-main>
       <Tabbar v-if="showTabbar" />
     </el-container>
@@ -16,6 +19,7 @@
 
 <script setup>
 import { useConversationSidebar } from '@/composables/use-conversation-sidebar';
+import ConversationWorkspace from '@/components/conversation-workspace.vue';
 import Header from '@/layout/header/index.vue'
 import Main from '@/layout/main/index.vue'
 import Rail from '@/layout/rail/index.vue'
@@ -36,6 +40,10 @@ useMessageAlerts();
 const uiStore = useUiStore();
 const route = useRoute();
 const chatRoute = computed(() => ['chat-all', 'mail-chat', 'external-mail', 'rooms'].includes(route.name));
+const workspaceDetail = computed(() => route.query.workspace==='1' &&
+  (['mail-chat','external-mail'].includes(route.name) && typeof route.query.conversation==='string' ||
+    route.name==='rooms' && typeof route.query.room==='string'));
+const workspace = computed(() => route.name==='chat-all'||workspaceDetail.value);
 const mailSection = computed(() => sectionOf(route.name) === 'mail');
 const adminSection = computed(() => isAdminRoute(route.name));
 // Pages that draw their own title bar.
@@ -50,7 +58,7 @@ function measureKeyboard() {
   const vv = window.visualViewport;
   keyboard.value = !!vv && window.innerHeight - vv.height > 150;
 }
-const detail = computed(() => adminSection.value || uiStore.mobileChatFocused || ['content', 'app-detail', 'app-publish'].includes(route.name));
+const detail = computed(() => adminSection.value || workspaceDetail.value || uiStore.mobileChatFocused || ['content', 'app-detail', 'app-publish'].includes(route.name));
 const showTabbar = computed(() => phone.value && !detail.value && !keyboard.value);
 const writerRef = ref({})
 onMounted(() => {
@@ -73,6 +81,53 @@ onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', measu
 }
 
 .layout.with-tabbar { padding-bottom: 0; }
+.workspace-grid{display:contents;}
+.workspace-grid.workspace-active{display:grid;grid-template-columns:clamp(250px,25vw,330px) minmax(0,1fr);gap:12px;flex:1;min-height:0;min-width:0;}
+.workspace-active{
+  --el-bg-color-page:#f5f6fa;
+  --el-bg-color:#fff;
+  --el-bg-color-overlay:#fff;
+  --el-color-primary:#5841bf;
+  --el-color-primary-light-8:#e9e2fc;
+  --el-color-primary-light-9:#f2eeff;
+  --el-fill-color:#f1f0f7;
+  --el-fill-color-light:#f5f6fa;
+  --el-fill-color-extra-light:#f8f8fc;
+  --el-border-color:#e2e3ed;
+  --el-border-color-light:#e7e8f0;
+  --workspace-send:#5841c5;
+  --workspace-send-hover:#4832ab;
+}
+:global(html.dark) .workspace-active{
+  --el-bg-color-page:#14131e;
+  --el-bg-color:#201f2e;
+  --el-bg-color-overlay:#252436;
+  --el-color-primary:#bfaeff;
+  --el-color-primary-light-8:#39304f;
+  --el-color-primary-light-9:#302842;
+  --el-fill-color:#2e2b3e;
+  --el-fill-color-light:#2b293a;
+  --el-fill-color-extra-light:#242232;
+  --el-border-color:#37344b;
+  --el-border-color-light:#38354a;
+}
+.workspace-active :deep(.el-button--primary){
+  --el-button-bg-color:var(--workspace-send);
+  --el-button-border-color:var(--workspace-send);
+  --el-button-hover-bg-color:var(--workspace-send-hover);
+  --el-button-hover-border-color:var(--workspace-send-hover);
+}
+.workspace-active :deep(.mail-chat){
+  --chat-canvas:var(--el-bg-color-page);
+  --chat-accent:var(--el-color-primary);
+  --chat-outgoing:var(--el-color-primary-light-9);
+}
+.workspace-active :deep(.rooms){
+  --room-canvas:var(--el-bg-color-page);
+  --room-outgoing:var(--el-color-primary-light-9);
+}
+.workspace-active :deep(.content-capped){max-width:none;}
+.phone-shell .workspace-grid.workspace-active{grid-template-columns:minmax(0,1fr);gap:0;}
 
 .main-container {
   flex-direction: column;

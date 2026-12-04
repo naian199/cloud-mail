@@ -1,13 +1,13 @@
 <template>
-  <el-drawer
-    class="conversation-explorer"
-    v-model="opened"
-    :title="t('exploreTitle')"
-    size="min(520px, 100vw)"
-    append-to-body
-    destroy-on-close
-  >
+  <component v-if="!embedded || opened" :is="embedded ? 'aside' : ElDrawer"
+    v-bind="embedded ? {'aria-label':t('exploreTitle')} : {modelValue:opened,title:t('exploreTitle'),size:'min(520px, 100vw)',appendToBody:true,destroyOnClose:true}"
+    :class="['conversation-explorer',{'workspace-explorer':embedded}]" @update:model-value="opened=$event">
+    <header v-if="workspace" class="workspace-explorer-header">
+      <strong>{{ t('exploreTitle') }}</strong>
+      <el-button v-if="embedded" text :aria-label="t('cancel')" @click="close">×</el-button>
+    </header>
     <p class="explorer-peer" translate="no">{{ peer }}</p>
+    <el-button v-if="workspace" class="workspace-profile" text @click="emit('profile')">{{ t('profileView') }}</el-button>
     <form class="explorer-filters" @submit.prevent="load(true)">
       <el-input
         v-model="term"
@@ -31,6 +31,9 @@
       <el-tab-pane :label="t('exploreLinks')" name="links" />
     </el-tabs>
     <p v-if="error" role="alert">{{ t(error) }}</p>
+    <div v-if="tab==='files' && largeFiles.length" class="workspace-large-files">
+      <LargeFileCard v-for="file in largeFiles" :key="file.attId" :file="file" />
+    </div>
     <div class="explorer-results" :class="{ 'image-grid': tab === 'images' }" :aria-busy="loading">
       <template v-for="item in visibleItems" :key="item.emailId">
         <article v-if="tab === 'messages'" class="explorer-item">
@@ -80,14 +83,17 @@
         </template>
       </template>
     </div>
-    <el-empty v-if="!loading && !visibleItems.length" :image-size="64" />
+    <el-empty v-if="!loading && !visibleItems.length && !(tab==='files' && largeFiles.length)" :image-size="64" />
     <el-button v-if="hasMore" class="explorer-more" :loading="loading" @click="load(false)">{{
       t('chatOlder')
     }}</el-button>
-  </el-drawer>
+  </component>
 </template>
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { ElDrawer } from 'element-plus';
+import 'element-plus/es/components/drawer/style/css';
+import LargeFileCard from '@/components/large-file-card.vue';
 import { useI18n } from 'vue-i18n';
 import { mailExplore, mailAttachment } from '@/request/mail-chat';
 import { formatBytes } from '@/utils/file-utils';
@@ -95,9 +101,12 @@ const props = defineProps({
   accountId: Number,
   conversationKey: String,
   peer: String,
-  revision: Number
+  revision: Number,
+  workspace: Boolean,
+  embedded: Boolean,
+  largeFiles: { type:Array, default:()=>[] }
 });
-const emit = defineEmits(['jump']);
+const emit = defineEmits(['jump','visibility','profile']);
 const { t, locale } = useI18n();
 const opened = ref(false),
   term = ref(''),
@@ -141,10 +150,12 @@ function open() {
   term.value = '';
   start.value = '';
   end.value = '';
-  tab.value = 'messages';
+  tab.value = props.workspace ? 'files' : 'messages';
   load(true);
 }
-defineExpose({ open });
+function close(){opened.value=false;}
+function toggle(){if(opened.value)close();else open();}
+defineExpose({ open, close, toggle });
 function dateBound(value, next = false) {
   if (!value) return undefined;
   const date = new Date(value + 'T00:00:00');
@@ -246,6 +257,7 @@ function jump(item) {
 }
 watch(tab, thumbnails);
 watch(opened, (value) => {
+  emit('visibility',value);
   if (!value) reset();
 });
 watch(
@@ -255,9 +267,17 @@ watch(
     if (opened.value) load(true);
   }
 );
+watch(() => [props.embedded,props.workspace], () => { if(opened.value)close(); });
 onBeforeUnmount(reset);
 </script>
 <style scoped>
+.workspace-explorer{min-height:0;min-width:0;overflow:auto;padding:12px;background:var(--el-bg-color);border:1px solid var(--el-border-color);border-radius:20px;}
+.workspace-explorer-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;}
+.workspace-explorer-header strong{overflow-wrap:anywhere;}
+.workspace-profile{padding-inline:0;margin-block-end:8px;}
+.workspace-large-files{display:grid;gap:8px;margin-bottom:8px;}
+.workspace-explorer .explorer-dates{grid-template-columns:minmax(0,1fr);}
+
 :global(.conversation-explorer.el-drawer) {
   max-width: 100vw;
   transition-property: transform, opacity;
