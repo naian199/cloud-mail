@@ -1,0 +1,225 @@
+/* Night Post, adapted from the Cloud Mail prototype. Existing Vue routes,
+   components and API behaviors are shared by both color modes. */
+.night-post {
+  --post-paper: #f4f1ec;
+  --post-card: #fffdfa;
+  --post-ink: #1d1b26;
+  --post-muted: #6e6879;
+  --post-line: #e7e1d7;
+  --post-fill: #f0ece5;
+  --post-accent: #bc3b20;
+  --post-signal: #f2542d;
+  --post-selected: #ffe9e1;
+  --post-selected-ink: #963419;
+  --post-rail: #1d1b26;
+  --post-rail-muted: #c2bdce;
+  --post-rail-hover: #302d3c;
+  --post-shadow: 0 12px 32px -20px rgb(29 27 38 / 35%);
+  --post-radius: 24px;
+  font-family: Manrope, Inter, "Helvetica Neue", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+html.dark .night-post,
+.night-post.auth-dark {
+  --post-paper: #111016;
+  --post-card: #1a1921;
+  --post-ink: #ece9f1;
+  --post-muted: #b7b2c4;
+  --post-line: #35313f;
+  --post-fill: #26242f;
+  --post-accent: #ff9a80;
+  --post-signal: #ff6a45;
+  --post-selected: #3d251f;
+  --post-selected-ink: #ffc2af;
+  --post-rail: #0b0a0f;
+  --post-rail-muted: #bbb5c9;
+  --post-rail-hover: #252231;
+  --post-shadow: 0 12px 32px -20px rgb(0 0 0 / 65%);
+}
+.layout.night-post:not(.admin-shell),
+.night-post-auth#login-box {
+  --el-bg-color: var(--post-card);
+  --el-bg-color-page: var(--post-paper);
+  --el-bg-color-overlay: var(--post-card);
+  --el-text-color-primary: var(--post-ink);
+  --el-text-color-regular: var(--post-ink);
+  --el-text-color-secondary: var(--post-muted);
+  --el-border-color: var(--post-line);
+  --el-border-color-light: var(--post-line);
+  --el-border-color-lighter: var(--post-line);
+  --el-fill-color: var(--post-fill);
+  --el-fill-color-light: var(--post-fill);
+  --el-fill-color-lighter: var(--post-fill);
+  --el-fill-color-extra-light: var(--post-paper);
+  --el-color-primary: var(--post-accent);
+  --el-color-primary-light-8: var(--post-selected);
+  --el-color-primary-light-9: var(--post-selected);
+  --settings-page-background: var(--post-paper);
+  --email-hover-background: var(--post-fill);
+  --login-switch-color: var(--post-accent);
+  color: var(--post-ink);
+}
+.layout.night-post,
+.layout.night-post:not(.admin-shell) .main-container {
+  background: var(--post-paper);
+}
+.night-post :is(a,button,input,textarea,[tabindex]):focus-visible {
+  outline: 2px solid var(--post-accent);
+  outline-offset: -2px;
+}
+.night-post .el-button--primary {
+  --el-button-bg-color: #bc3b20;
+  --el-button-border-color: #bc3b20;
+  --el-button-hover-bg-color: #a43119;
+  --el-button-hover-border-color: #a43119;
+  --el-button-active-bg-color: #8d2c18;
+  --el-button-active-border-color: #8d2c18;
+  --el-button-disabled-bg-color: #805549;
+  --el-button-disabled-border-color: #805549;
+  --el-button-disabled-text-color: #fff;
+}
+.admin-shell.night-post .el-main .el-button--primary {
+  --el-button-bg-color: var(--el-color-primary);
+  --el-button-border-color: var(--el-color-primary);
+  --el-button-hover-bg-color: var(--el-color-primary-light-3);
+  --el-button-hover-border-color: var(--el-color-primary-light-3);
+  --el-button-active-bg-color: var(--el-color-primary-dark-2);
+  --el-button-active-border-color: var(--el-color-primary-dark-2);
+  --el-button-disabled-bg-color: var(--el-color-primary-light-5);
+  --el-button-disabled-border-color: var(--el-color-primary-light-5);
+}
+
+/* Reuse site branding, route permissions and unread counts in the new rail. */
+.layout.night-post .site-rail {
+  width: 74px;
+  height: calc(100% - 24px);
+  margin-block: 12px;
+  margin-inline: 12px 0;
+  padding: 15px 7px 12px;
+  border: 0;
+  border-radius: var(--post-radius);
+  background: var(--post-rail);
+  box-shadow: var(--post-shadow);
+  overflow-y: auto;
+}
+.layout.night-post .rail-primary { flex-shrink: 0; }
+.layout.night-post .rail-divider { background: var(--post-rail-hover); }
+.layout.night-post .rail-item,
+.layout.night-post .tab { color: var(--post-rail-muted); }
+.layout.night-post .rail-item:hover,
+.layout.night-post .tab:hover { color: #fff; background: var(--post-rail-hover); }
+.layout.night-post .rail-item.active,
+.layout.night-post .tab.active {
+  color: #fff;
+  background: #bc3b20;
+  box-shadow: 0 6px 14px -7px rgb(242 84 45 / 85%);
+}
+.layout.night-post :is(.rail-brand,.rail-item,.tab):focus-visible {
+  outline-color: #ffb19b;
+}
+.layout.night-post .rail-me.active :is(.user-avatar,img) { outline-color: #ffb19b; }
+.layout.night-post :is(.rail-badge,.tab-badge) {
+  border: 1px solid var(--post-rail);
+  background: #ad2e23;
+  color: #fff;
+}
+.layout.night-post .site-tabbar {
+  height: calc(56px + env(safe-area-inset-bottom));
+  margin: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+  padding: 4px 5px calc(4px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 17px;
+  background: var(--post-rail);
+}
+.layout.night-post .tab { border-radius: 12px; }
+
+/* Floating panels on desktop; keep the existing single-pane and keyboard
+   logic intact whenever the shell is in phone mode. */
+.layout.night-post:not(.phone-shell) .main-container { padding: 12px; }
+.layout.night-post:not(.phone-shell):not(.conversation-shell) .el-main {
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  background: var(--post-card);
+}
+.layout.night-post.admin-shell:not(.phone-shell) .el-main {
+  background: var(--el-bg-color);
+}
+.layout.night-post.conversation-shell .main-view { background: var(--post-paper); }
+.layout.night-post:not(.phone-shell) :is(.mail-chat,.rooms,.chat-all) { gap: 12px; }
+.layout.night-post:not(.phone-shell) :is(.conversations,.thread,.empty-thread,.room-list,.room-thread,.empty-room,.all-list,.all-pane) {
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  box-shadow: var(--post-shadow);
+}
+.layout.night-post:not(.phone-shell) :is(.thread,.room-thread,.empty-thread,.empty-room,.all-pane) { overflow: hidden; }
+.night-post .mail-chat,
+html.dark .night-post .mail-chat {
+  --chat-canvas: var(--post-paper);
+  --chat-accent: var(--post-accent);
+  --chat-incoming: var(--post-card);
+  --chat-outgoing: var(--post-selected);
+  --chat-shadow: 0 1px 2px rgb(29 27 38 / 13%);
+}
+.night-post .rooms,
+html.dark .night-post .rooms {
+  --room-canvas: var(--post-paper);
+  --room-incoming: var(--post-card);
+  --room-outgoing: var(--post-selected);
+}
+.night-post :is(.empty-room,.all-pane) { background: var(--post-card); }
+.layout.night-post .empty-room { display: grid; place-items: center; }
+.layout.phone-shell.night-post .rooms .empty-room { display: none; }
+.layout.night-post :is(.contact,.room-entry).selected,
+.layout.night-post .mail-tab.active,
+.layout.night-post .files-page .chip.active {
+  background: var(--post-selected);
+  color: var(--post-selected-ink);
+}
+.layout.night-post .contact.selected :is(.preview,.contact-meta),
+.layout.night-post .room-entry.selected small { color: var(--post-selected-ink); opacity: 1; }
+.layout.night-post .contact.selected .badge { background: #a1331a; color: #fff; }
+.night-post .mail-tabs { padding-bottom: 4px; }
+.night-post .mail-tab { border-radius: 10px; }
+.layout.night-post .mail-tab.active::after { content: none; }
+.layout.night-post.conversation-shell .mail-tabs { margin-bottom: 8px; }
+.layout.night-post:not(.phone-shell).conversation-shell .mail-tabs {
+  border: 1px solid var(--post-line);
+  border-radius: 14px;
+}
+.night-post :is(.me-page,.files-page) { background: var(--post-card); }
+.night-post .me-page .me-group { border-color: var(--post-line); border-radius: 16px; }
+
+/* Use the prototype's airmail stripe and warm palette without bringing over
+   Hercules authentication, remote demo assets or sample conversation data. */
+.night-post-auth#login-box {
+  --auth-bg: var(--post-paper);
+  --auth-card: var(--post-card);
+  --auth-ink: var(--post-ink);
+  --auth-muted: var(--post-muted);
+  --auth-line: var(--post-line);
+  border-block-start: 6px solid transparent;
+  background:
+    linear-gradient(135deg,var(--post-signal) 25%,var(--post-paper) 25% 50%,#2f9e6e 50% 75%,var(--post-paper) 75%) 0 0 / 60px 6px repeat-x border-box,
+    radial-gradient(ellipse at 85% 8%,var(--post-selected),transparent 57%) padding-box,
+    var(--post-paper);
+}
+.night-post-auth .auth-brand h1 {
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-weight: 800;
+}
+.night-post-auth .auth-brand-symbol {
+  box-shadow: 0 16px 40px -12px rgb(242 84 45 / 30%);
+}
+.night-post-auth .container { box-shadow: var(--post-shadow); }
+#login-box.night-post-auth .container .el-button--primary {
+  background: var(--el-button-bg-color);
+  border-color: var(--el-button-border-color);
+  box-shadow: 0 6px 16px rgb(188 59 32 / 18%);
+}
+#login-box.night-post-auth .container .el-button--primary:hover:not(:disabled) {
+  background: var(--el-button-hover-bg-color);
+  border-color: var(--el-button-hover-border-color);
+}
+#login-box.night-post-auth .container .el-button--primary:disabled {
+  background: var(--el-button-disabled-bg-color);
+  border-color: var(--el-button-disabled-border-color);
+}

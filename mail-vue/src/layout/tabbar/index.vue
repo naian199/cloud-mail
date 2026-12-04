@@ -21,18 +21,18 @@ import { useSiteNav, badge } from '@/composables/use-site-nav';
 
 const { t, n } = useI18n();
 const { section, unread } = useSiteNav();
-// Mail lives under "Me" on phones; its unread messages show as a count there.
-const active = computed(() => (section.value === 'mail' ? 'me' : section.value));
+const active = section;
 const tabs = computed(() => [
   { id: 'chat', to: '/chat', icon: 'cloud-mail:chat', label: 'navChat', count: unread.value.chat },
   { id: 'store', to: '/apps', icon: 'cloud-mail:store', label: 'navStoreShort', count: 0 },
   { id: 'files', to: '/files', icon: 'cloud-mail:folder', label: 'navFilesShort', count: 0 },
-  { id: 'me', to: '/me', icon: 'cloud-mail:me', label: 'navMe', count: unread.value.mail }
+  { id: 'mail', to: '/inbox', icon: 'cloud-mail:external-mail', label: 'navMail', count: unread.value.mail },
+  { id: 'me', to: '/me', icon: 'cloud-mail:me', label: 'navMe', count: 0 }
 ]);
 </script>
 
 <style scoped>
-.site-tabbar { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); flex-shrink:0; height:calc(58px + env(safe-area-inset-bottom));
+.site-tabbar { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); flex-shrink:0; height:calc(58px + env(safe-area-inset-bottom));
   padding-bottom:env(safe-area-inset-bottom); box-sizing:border-box; background:color-mix(in srgb, var(--el-bg-color) 94%, transparent);
   backdrop-filter:blur(12px); border-top:1px solid var(--el-border-color-lighter); }
 .tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; color:var(--el-text-color-secondary);

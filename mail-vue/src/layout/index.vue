@@ -1,5 +1,5 @@
 <template>
-  <el-container class="layout" :class="{ 'phone-shell': phone, 'with-tabbar': showTabbar, 'mobile-chat-focused': uiStore.mobileChatFocused, 'sidebar-collapsible': !compactSidebar && chatRoute, 'conversation-sidebar-collapsed': sidebarCollapsed && chatRoute }" :style="{ '--chat-viewport-height': 'var(--app-viewport-height, 100dvh)', '--chat-viewport-top': 'var(--app-viewport-top, 0px)', '--conversation-width': conversationWidth + 'px' }">
+  <el-container class="layout night-post" :class="{ 'phone-shell': phone, 'admin-shell': adminSection, 'conversation-shell': chatRoute, 'with-tabbar': showTabbar, 'mobile-chat-focused': uiStore.mobileChatFocused, 'sidebar-collapsible': !compactSidebar && chatRoute, 'conversation-sidebar-collapsed': sidebarCollapsed && chatRoute }" :style="{ '--chat-viewport-height': 'var(--app-viewport-height, 100dvh)', '--chat-viewport-top': 'var(--app-viewport-top, 0px)', '--conversation-width': conversationWidth + 'px' }">
     <Rail v-if="!phone" />
     <el-container class="main-container">
       <el-main>

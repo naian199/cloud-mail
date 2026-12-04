@@ -32,7 +32,7 @@
     </section>
 
     <section class="me-group">
-      <button type="button" class="me-row" @click="toggleDark"><Icon :icon="ui.dark ? 'cloud-mail:sun' : 'cloud-mail:moon'" width="21" /><span>{{ t(ui.dark ? 'meLightMode' : 'meDarkMode') }}</span></button>
+      <button type="button" class="me-row" data-me="theme" @click="toggleDark"><Icon :icon="ui.dark ? 'cloud-mail:sun' : 'cloud-mail:moon'" width="21" /><span>{{ t(ui.dark ? 'meLightMode' : 'meDarkMode') }}</span></button>
       <div class="me-row me-language" @click.stop><Icon icon="cloud-mail:translate" width="21" /><LanguageSelect /></div>
       <button type="button" class="me-row me-logout" :disabled="leaving" @click="leave"><Icon icon="cloud-mail:logout" width="21" /><span>{{ t('logOut') }}</span></button>
     </section>

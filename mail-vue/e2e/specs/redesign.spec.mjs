@@ -31,14 +31,14 @@ test.describe('redesigned site', () => {
     await expect(nav.locator('[data-nav="store"]')).toHaveClass(/active/);
     await nav.locator('[data-nav="chat"]').click();
     await expect(page).toHaveURL(/\/chat$/);
+    await nav.locator('[data-nav="mail"]').click();
+    await expect(page).toHaveURL(/\/inbox/);
+    await expect(nav.locator('[data-nav="mail"]')).toHaveAttribute('aria-current', 'page');
     if (isPhone(testInfo)) {
-      // Mail sits under "Me" on phones, with its own entry at the top.
       await nav.locator('[data-nav="me"]').click();
       await page.locator('[data-me="mail"]').click();
-    } else {
-      await nav.locator('[data-nav="mail"]').click();
+      await expect(nav.locator('[data-nav="mail"]')).toHaveAttribute('aria-current', 'page');
     }
-    await expect(page).toHaveURL(/\/inbox/);
     await expect(page.locator('.mail-tabs .mail-tab.active')).toBeVisible();
     // External conversations are a mail tab, not a chat segment.
     await page.locator('.mail-tabs a[href="/external-mail"]').click();
