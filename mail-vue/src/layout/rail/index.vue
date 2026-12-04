@@ -1,7 +1,7 @@
 <template>
   <!-- Desktop navigation: three primary sections, mail as a fixed secondary entry, and "Me". -->
   <nav class="site-rail" :aria-label="t('navigationMenu')">
-    <RouterLink to="/mail-chat" class="rail-brand" :title="settings.title" :aria-label="settings.title">
+    <RouterLink to="/chat" class="rail-brand" :title="settings.title" :aria-label="settings.title">
       <img src="/mail-brand.svg" alt="" width="34" height="34">
     </RouterLink>
     <div class="rail-primary">
