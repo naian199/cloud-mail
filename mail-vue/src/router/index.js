@@ -14,7 +14,7 @@ const routes = [
     {
         path: '/',
         name: 'layout',
-        redirect: '/mail-chat',
+        redirect: '/chat',
         component: () => import('@/layout/index.vue'),
         children: [
             {
