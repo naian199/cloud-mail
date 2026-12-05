@@ -46,7 +46,7 @@ import { useUserStore } from '@/store/user';
 import { universalSearch, mailOpen } from '@/request/mail-chat';
 import { requestFriendByUsername } from '@/request/chat';
 import UserAvatar from './user-avatar.vue';
-const props=defineProps({workspace:Boolean,accountId:Number,accounts:{type:Array,default:()=>[]}});
+const props=defineProps({accountId:Number,accounts:{type:Array,default:()=>[]}});
 const emit=defineEmits(['active','action','account']);
 const {t}=useI18n(), router=useRouter(), route=useRoute(), accountStore=useAccountStore(), user=useUserStore();
 const root=ref(null),input=ref(null),term=ref(''),active=ref(false),loading=ref(false),error=ref(false),adding=ref('');
@@ -63,7 +63,7 @@ const actions=computed(()=>commands.filter(item=>!query.value||t(item.label).toL
 let timer,indexTimer,controller,sequence=0,disposed=false;
 function setActive(value){active.value=value;emit('active',value);}
 function close(){setActive(false);term.value='';input.value?.blur();}
-function outside(event){if(props.workspace&&route.query.workspace==='1')return;if(active.value&&!root.value?.contains(event.target)&&!event.target.closest?.('.omni-account-options'))close();}
+function outside(event){if(active.value&&!root.value?.contains(event.target)&&!event.target.closest?.('.omni-account-options'))close();}
 function focusFirst(){nextTick(()=>root.value?.querySelector('.omni-results button:not(:disabled)')?.focus());}
 function changeAccount(value){accountStore.currentAccountId=value;accountStore.currentAccount=availableAccounts.value.find(item=>item.accountId===value);emit('account',value);}
 async function load(section='all') {
@@ -84,17 +84,15 @@ async function load(section='all') {
   finally{if(mine===sequence)loading.value=false;}
 }
 watch([query,account,active],()=>{clearTimeout(timer);clearTimeout(indexTimer);controller?.abort();sequence++;loading.value=false;error.value=false;data.value=empty();if(active.value&&query.value){loading.value=true;timer=setTimeout(()=>load(),300);}});
-function leaveResults(){if(props.workspace)input.value?.blur();else close();}
-const workspaceQuery=()=>props.workspace?{workspace:'1'}:{};
-async function openMail(item,message){const a=account.value;leaveResults();await router.push({path:item.category==='external'?'/external-mail':'/mail-chat',query:{accountId:a,conversation:item.key,...workspaceQuery(),...(message?{message}: {})}});}
+async function openMail(item,message){const a=account.value;close();await router.push({path:item.category==='external'?'/external-mail':'/mail-chat',query:{accountId:a,conversation:item.key,...(message?{message}: {})}});}
 async function openFriend(person){try{const a=account.value,item=await mailOpen({accountId:a,email:person.email});if(!disposed&&a===account.value)openMail({...item,category:'internal'});}catch{}}
-function openRoom(item,message){leaveResults();router.push({path:'/rooms',query:{kind:item.kind,room:item.roomId||item.id,...workspaceQuery(),...(message?{message}:{})}});}
+function openRoom(item,message){close();router.push({path:'/rooms',query:{kind:item.kind,room:item.roomId||item.id,...(message?{message}:{})}});}
 async function add(person){if(adding.value)return;adding.value=person.username;try{await requestFriendByUsername(person.username);person.requested=true;}catch{}finally{adding.value='';}}
 function action(id,email='') {
   close();
   if(id==='profile')router.push('/settings');
   else if(id==='create')router.push({path:'/rooms',query:{kind:route.query.kind==='channel'?'channel':'group',create:'1'}});
-  else if(!props.workspace && ['mail-chat','external-mail'].includes(route.name))emit('action',{id,email});
+  else if(['mail-chat','external-mail'].includes(route.name))emit('action',{id,email});
   else router.push({path:'/mail-chat',query:id==='contacts'?{contacts:'1'}:{compose:'1',...(email?{to:email}:{})}});
 }
 function focus(){setActive(true);nextTick(()=>input.value?.focus());}

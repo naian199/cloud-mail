@@ -22,7 +22,7 @@ export function sectionOf(name) {
 export function useSiteNav() {
   const route = useRoute();
   const accounts = useAccountStore();
-  const section = computed(() => route.name==='external-mail'&&route.query.workspace==='1'?'chat':sectionOf(route.name));
+  const section = computed(() => sectionOf(route.name));
   // Mail unread is the total over every mailbox the user can reach. It counts external messages
   // only (the external-conversation view and the inbox show the same messages), so each unread
   // message counts once. Chat counts the current mailbox's direct chats plus groups and channels.

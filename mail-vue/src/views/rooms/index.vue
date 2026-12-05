@@ -1,6 +1,6 @@
 <template>
-  <section :data-notification-context="activeId ? `room:${activeId}` : ''" class="rooms" :class="{ 'has-active': active, 'workspace-room':workspaceThread, 'workspace-room-inspector':workspaceThread&&roomInspectorOpen&&inlineInspector, 'sidebar-collapsed': collapsed }">
-    <aside v-show="!workspaceThread" id="conversation-sidebar" class="room-list">
+  <section :data-notification-context="activeId ? `room:${activeId}` : ''" class="rooms" :class="{ 'has-active': active, 'sidebar-collapsed': collapsed }">
+    <aside id="conversation-sidebar" class="room-list">
       <div class="room-controls">
         <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
         <UniversalSearch v-show="!collapsed" ref="universalSearch" @active="universalActive = $event" />
@@ -24,7 +24,6 @@
         <el-button class="desktop-room-action" v-if="active.status === 'joined'" text :title="t(pushSettings.muted?.[`room:${active.id}`] ? 'pushUnmute' : 'pushMute')" :aria-label="t(pushSettings.muted?.[`room:${active.id}`] ? 'pushUnmute' : 'pushMute')" @click="muteRoom"><Icon :icon="pushSettings.muted?.[`room:${active.id}`] ? 'cloud-mail:bell-off' : 'cloud-mail:bell'" width="20" /></el-button>
         <el-popover v-model:visible="translationStatus.settingsOpen" trigger="click" :width="300"><template #reference><el-button class="desktop-room-action" text :aria-label="t('translateAuto')" :title="t(translationStatus.error || 'translateAuto')"><Icon icon="cloud-mail:translate" width="20" /></el-button></template><AutoTranslationSettings /></el-popover>
         <el-button v-if="active.status === 'joined'" text :aria-label="t('exploreTitle')" @click="roomSearchOpen = !roomSearchOpen"><Icon icon="cloud-mail:search" width="22" /></el-button>
-        <el-button v-if="workspaceThread && active.status==='joined'" text class="workspace-room-details" :aria-expanded="roomInspectorOpen" :aria-label="t('exploreLinks')" @click="roomInspectorOpen=!roomInspectorOpen"><Icon icon="cloud-mail:more" width="21" /></el-button>
         <el-button class="desktop-room-action" v-if="active.status === 'joined'" text :aria-label="t('roomMembers')" @click="openMembers"><Icon icon="cloud-mail:group" width="22" /></el-button>
         <el-dropdown class="mobile-room-more" trigger="click" @command="mobileRoomAction"><el-button text :aria-label="t('mobileChatActions')"><Icon icon="cloud-mail:more" width="22" /></el-button><template #dropdown><el-dropdown-menu><el-dropdown-item command="translate">{{ t('translateAuto') }}</el-dropdown-item><el-dropdown-item v-if="active.status === 'joined'" command="mute">{{ t(pushSettings.muted?.[`room:${active.id}`] ? 'pushUnmute' : 'pushMute') }}</el-dropdown-item><el-dropdown-item v-if="active.status === 'joined'" command="members">{{ t('roomMembers') }}</el-dropdown-item></el-dropdown-menu></template></el-dropdown>
       </header>
@@ -58,16 +57,6 @@
       </template>
     </main>
     <div v-else class="empty-room"><el-empty :description="t('roomEmpty')" /></div>
-    <component v-if="workspaceThread && active?.status==='joined' && roomInspectorOpen" :is="inlineInspector?'aside':ElDrawer"
-      class="room-inspector" v-bind="inlineInspector?{'aria-label':t('exploreLinks')}:{modelValue:roomInspectorOpen,title:t('exploreLinks'),size:'min(430px, 100vw)',appendToBody:true}"
-      @update:model-value="roomInspectorOpen=$event">
-      <header><strong>{{ active.name }}</strong><el-button v-if="inlineInspector" text :aria-label="t('cancel')" @click="roomInspectorOpen=false">×</el-button></header>
-      <el-button text @click="openMembers">{{ t('roomMembers') }}</el-button>
-      <h3>{{ t('exploreLinks') }}</h3>
-      <small>{{ t('roomSearchLoaded') }}</small>
-      <a v-for="url in workspaceLinks" :key="url" :href="url" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ url }}</a>
-      <el-empty v-if="!workspaceLinks.length" :image-size="56" />
-    </component>
     <el-dialog v-model="newOpen" :title="t('roomCreate')" width="min(420px, 94vw)">
       <form class="room-form" @submit.prevent="create">
         <el-radio-group v-model="newRoom.kind"><el-radio-button value="group">{{ t('roomGroup') }}</el-radio-button><el-radio-button value="channel">{{ t('roomChannel') }}</el-radio-button></el-radio-group>
@@ -107,8 +96,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ListState from '@/components/list-state.vue';
 import { Icon } from '@iconify/vue';
-import { ElDrawer, ElMessageBox } from 'element-plus';
-import 'element-plus/es/components/drawer/style/css';
+import { ElMessageBox } from 'element-plus';
 import { useUserStore } from '@/store/user';
 import { useUiStore } from '@/store/ui';
 import { useMailSync } from '@/composables/use-mail-sync';
@@ -130,12 +118,6 @@ const userId=useUserStore().user.userId;
 const voiceDrafts=reactive({});
 async function attachVoice(file){const id=activeId.value;if(!canPost.value)return;const content=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});voiceDrafts[id]={filename:file.name,contentType:file.type,content};}
 const rooms=ref([]), activeId=ref(typeof route.query.room==='string'?route.query.room:null), messages=ref([]), senders=reactive({}), drafts=reactive({});
-const workspaceThread=computed(()=>route.name==='rooms'&&route.query.workspace==='1'&&typeof route.query.room==='string');
-const roomInspectorOpen=ref(false);
-const inlineInspector=computed(()=>useWorkspaceWidth.value>=1100);
-const {width:useWorkspaceWidth}=useBreakpoint();
-const workspaceLinks=computed(()=>[...new Set(messages.value.flatMap(m=>chatLinks(m.body)))]);
-watch([()=>route.query.room,workspaceThread,inlineInspector],()=>{roomInspectorOpen.value=false;});
 const active=computed(()=>rooms.value.find(room=>room.id===activeId.value));
 const canManage=computed(()=>active.value?.status==='joined' && ['owner','admin'].includes(active.value.role));
 const canPost=computed(()=>active.value?.status==='joined' && (active.value.kind==='group' || canManage.value));
@@ -164,7 +146,7 @@ watch(active,value=>{ui.mobileChatFocused=!!value;},{immediate:true});
 function senderName(id) { return senders[id]?.displayName || senders[id]?.username || `${t('roomMember')} ${id}`; }
 function roomDate(value) { return new Date(value.replace(' ','T')+'Z').toLocaleDateString(locale.value); }
 function time(value) { return new Date(value.replace(' ','T')+'Z').toLocaleTimeString(locale.value,{hour:'2-digit',minute:'2-digit'}); }
-async function choose(id) { if(stopped||route.name!=='rooms')return;if(!id&&workspaceThread.value && active.value){if(history.state?.back==='/chat')router.back();else await router.replace({path:'/chat'});return;}const query={...route.query};delete query.message; if(id){query.room=id;const room=rooms.value.find(room=>room.id===id);if(room)query.kind=room.kind;}else delete query.room;
+async function choose(id) { if(stopped||route.name!=='rooms')return;const query={...route.query};delete query.message; if(id){query.room=id;const room=rooms.value.find(room=>room.id===id);if(room)query.kind=room.kind;}else delete query.room;
   // Opening a room is an explicit step: it gets its own history entry, like opening a chat. Closing
   // one, or a room that disappeared, replaces the entry.
   if(id&&id!==route.query.room)await router.push({query});else await router.replace({query}); }
@@ -340,14 +322,4 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 <style scoped>
 .sidebar-collapsed .room-entries {scrollbar-width:none;overflow-x:hidden;}
 .sidebar-collapsed .room-entries::-webkit-scrollbar {display:none;}
-</style>
-
-<style scoped>
-.rooms.workspace-room{grid-template-columns:minmax(0,1fr);gap:0;}
-.rooms.workspace-room.workspace-room-inspector{grid-template-columns:minmax(0,1fr) clamp(235px,22vw,290px);gap:10px;}
-.room-inspector:is(aside){padding:13px;background:var(--el-bg-color);border:1px solid var(--el-border-color);border-radius:20px;min-height:0;min-width:0;overflow:auto;}
-.room-inspector header{display:flex;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere;}
-.room-inspector h3{font-size:15px;margin-top:8px;}
-.room-inspector small{display:block;margin:4px 0 8px;color:var(--el-text-color-secondary);}
-.room-inspector a{display:block;overflow-wrap:anywhere;padding:8px 0;border-bottom:1px solid var(--el-border-color);color:var(--el-color-primary);}
 </style>

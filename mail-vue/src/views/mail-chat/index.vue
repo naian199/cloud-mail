@@ -1,6 +1,6 @@
 <template>
-  <section :data-notification-context="selected ? `mail:${accountId}:${selected.key}` : ''" class="mail-chat" :class="{ 'conversation-open': active, 'workspace-thread':workspaceThread, 'workspace-inspector-open':workspaceThread && inlineInspector && inspectorOpen, 'sidebar-collapsed': collapsed }" @dragenter="dragEnter" @dragover="dragOver" @dragleave="dragLeave" @drop="dropFiles" @paste="pasteFiles">
-    <aside v-show="!workspaceThread" id="conversation-sidebar" class="conversations">
+  <section :data-notification-context="selected ? `mail:${accountId}:${selected.key}` : ''" class="mail-chat" :class="{ 'conversation-open': active, 'sidebar-collapsed': collapsed }" @dragenter="dragEnter" @dragover="dragOver" @dragleave="dragLeave" @drop="dropFiles" @paste="pasteFiles">
+    <aside id="conversation-sidebar" class="conversations">
       <div ref="contactScroll" class="conversation-list" @keydown.home="restoreContactControls">
       <div class="contact-controls">
       <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
@@ -79,9 +79,8 @@
         /></el-button>
         <button
           class="profile-button"
-          :aria-label="t(workspaceThread?'exploreTitle':'profileView')"
-          :aria-expanded="workspaceThread ? inspectorOpen : undefined"
-          @click="workspaceThread ? explorer?.toggle() : viewProfile(selected.profile, selected.peers.join(', '))"
+          :aria-label="t('profileView')"
+          @click="viewProfile(selected.profile, selected.peers.join(', '))"
         >
           <UserAvatar :profile="selected.profile" :email="selected.peers[0]" />
         </button>
@@ -102,7 +101,7 @@
           <template #reference><el-button class="desktop-thread-action" text :aria-label="t('translateAuto')" :title="t(translationStatus.error || 'translateAuto')" :type="translationStatus.error ? 'warning' : 'default'"><Icon icon="cloud-mail:translate" width="20" /></el-button></template>
           <AutoTranslationSettings />
         </el-popover>
-        <el-button text :aria-label="t('exploreTitle')" :title="t('exploreTitle')" :aria-expanded="workspaceThread ? inspectorOpen : undefined" @click="workspaceThread ? explorer?.toggle() : explorer?.open()"><Icon icon="cloud-mail:search" width="22" /></el-button>
+        <el-button text :aria-label="t('exploreTitle')" :title="t('exploreTitle')" @click="explorer?.open()"><Icon icon="cloud-mail:search" width="22" /></el-button>
         <el-button class="desktop-thread-action" text :aria-label="t('mailChatPin')" @click="togglePin">{{
           selected.pinned ? '★' : '☆'
         }}</el-button>
@@ -163,10 +162,6 @@
               @keydown.shift.f10.prevent="openMessageMenu($event, m)"
               @click.capture="suppressAfterPress"
             >
-              <span v-if="workspaceThread && !mediaOnly(m)" class="workspace-message-source">
-                {{ t(isWorkspaceInstant(m) ? 'navDirect' : 'navMail') }}
-              </span>
-              <strong v-if="workspaceThread && !isWorkspaceInstant(m) && m.subject" class="workspace-mail-subject" dir="auto">{{ m.subject }}</strong>
               <p v-if="richPreview(m)" class="mail-summary" dir="auto">{{ (m.replyText || m.text || '').slice(0, 280) }}…</p>
               <MailBody
                 v-if="m.richHtml && ((!isChat(m) && !richPreview(m)) || originalExpanded[m.emailId])"
@@ -325,7 +320,7 @@
           <VoiceTools :context="draftKey" :disabled="sending || messageLoading" @text="text => insertEmoji(text, false)" @attachment="file=>chooseFiles({target:{files:[file]},ordinary:true})" />
           <label class="attach-label" :aria-label="t('mailChatAttach')" :title="t('mailChatAttach')" tabindex="0" @keydown.enter.prevent="$event.currentTarget.querySelector('input').click()" @keydown.space.prevent="$event.currentTarget.querySelector('input').click()">
             <Icon class="attach-icon" icon="cloud-mail:attach" width="22" aria-hidden="true" /><span>{{ t('mailChatAttach') }}</span><input type="file" multiple :disabled="sending" @change="chooseFiles" /></label
-          ><span>{{ t(workspaceThread ? (workspaceInstant ? 'navDirect' : 'navMail') : 'chatEnterHint') }}</span
+          ><span>{{ t('chatEnterHint') }}</span
           ><el-button
             type="primary"
             native-type="submit"
@@ -341,7 +336,7 @@
       </form>
     </main>
     <el-dialog v-model="mobileTranslationOpen" :title="t('translateAuto')" width="min(360px,92vw)" append-to-body><AutoTranslationSettings /></el-dialog>
-    <ConversationExplorer v-if="selected" ref="explorer" :account-id="Number(accountId)" :conversation-key="selected.key" :peer="selected.profile?.remark || selected.profile?.displayName || selected.peers.join(', ')" :revision="explorerRevision" :workspace="workspaceThread" :embedded="workspaceThread&&inlineInspector" :large-files="workspaceThread ? workspaceFiles : []" @visibility="inspectorOpen=$event" @profile="viewProfile(selected.profile, selected.peers.join(', '))" @jump="jumpToResult" />
+    <ConversationExplorer v-if="selected" ref="explorer" :account-id="Number(accountId)" :conversation-key="selected.key" :peer="selected.profile?.remark || selected.profile?.displayName || selected.peers.join(', ')" :revision="explorerRevision" @jump="jumpToResult" />
     <div v-if="!active" class="empty-thread"><el-empty :description="t('mailChatChoose')" /></div>
     <el-dialog v-model="newOpen" :title="t('mailChatNew')" width="min(500px, calc(100% - 24px))">
       <form @submit.prevent="sendNew">
@@ -580,13 +575,7 @@ function restoreContactControls() {
   contactScroll.value?.scrollTo({ top: 0, behavior: 'smooth' });
 }
 const active = computed(() => !!selected.value);
-const workspaceThread=computed(()=>route.path===categoryPath&&route.query.workspace==='1'&&typeof route.query.conversation==='string');
-const {width:workspaceWidth}=useBreakpoint();
-const inlineInspector=computed(()=>workspaceWidth.value>=1100);
-const inspectorOpen=ref(false);
-const workspaceFiles=computed(()=>[...new Map(messages.value.flatMap(m=>m.largeFiles||[]).map(file=>[file.attId,file])).values()]);
 watch(active, value => { ui.mobileChatFocused = value; }, { immediate: true });
-const isWorkspaceInstant=message=>message.internal&&/@cloud-mail\.internal>?$/i.test(message.messageId||'');
 const isChat = (message) => message.compactMail || (message.chatStyle ?? message.internal);
 const originalExpanded = reactive({});
 const richPreview = (message) => !isChat(message) && !originalExpanded[message.emailId] &&
@@ -702,7 +691,6 @@ let version = 0,
   dirty = false,
   indexTimer;
 const messageMenu = ref(null), messageMenuPanel = ref(null);
-watch(workspaceThread, value=>{if(!value)inspectorOpen.value=false;});
 const explorer = ref(null), explorerRevision = ref(0), historyAnchor = ref(null);
 const translationRefs = new Map();
 function setTranslationRef(id, element) {
@@ -876,7 +864,6 @@ useResizeObserver(scroll, () => {
   if (scroll.value && atBottom.value && !historyAnchor.value && !messageLoading.value) scroll.value.scrollTop = scroll.value.scrollHeight;
 });
 const { live, refreshLive, liveInput, stopTyping, selectSticker } = useMailLive(accountId, selected, connected);
-const workspaceInstant=computed(()=>!!(live.value.internal||selected.value?.internal||messages.value.some(m=>m.internal)));
 const canSend = computed(() => hasPerm('email:send') || live.value.internal || selected.value?.internal || messages.value.some(message => message.internal));
 const revisions = new Map();
 async function applyMessages(data, complete = false, extendHistory = false) {
@@ -1090,7 +1077,7 @@ function onScroll() {
 async function select(c) {
   endSelection(); mediaId.value = '';
   if (c.category && c.category !== category) {
-    await router.push({ path: c.category === 'external' ? '/external-mail' : '/mail-chat', query: { accountId: accountId.value, conversation: c.key, ...(workspaceThread.value?{workspace:'1'}:{}) } });
+    await router.push({ path: c.category === 'external' ? '/external-mail' : '/mail-chat', query: { accountId: accountId.value, conversation: c.key } });
     return;
   }
   historyAnchor.value = null;
@@ -1516,14 +1503,12 @@ let handledLink = '';
 let restoring = false;
 const currentLink = () => `${route.query.accountId || ''}|${route.query.conversation || ''}|${route.query.message || ''}`;
 function closeThreadByUser() {
-  const inWorkspace=workspaceThread.value;
   closeThread();
-  if(inWorkspace){if(history.state?.back==='/chat')router.back();else router.replace({path:'/chat'});return;}
   if (route.query.conversation) router.replace({ path: categoryPath, query: {} });
 }
 watch(() => selected.value?.key, (key) => {
   if (!key || stopped || route.path !== categoryPath || route.query.conversation === key) return;
-  const query = { accountId: String(accountId.value), conversation: key, ...(workspaceThread.value?{workspace:'1'}:{}) };
+  const query = { accountId: String(accountId.value), conversation: key };
   handledLink = `${query.accountId}|${key}|`;
   (restoring || !route.query.conversation && openingLink ? router.replace : router.push)({ path: categoryPath, query });
 });
@@ -1567,7 +1552,7 @@ watch(
       // jump is dropped once done.
       if(route.query.conversation===key && Number(route.query.message||0)===target) {
         handledLink = `${requested}|${key}|`;
-        if (target || route.query.draft) await router.replace({ path: categoryPath, query: { accountId: String(requested), conversation: key, ...(workspaceThread.value?{workspace:'1'}:{}) } });
+        if (target || route.query.draft) await router.replace({ path: categoryPath, query: { accountId: String(requested), conversation: key } });
       }
     } finally {
       openingLink = false;
@@ -2308,14 +2293,4 @@ pre {
 <style scoped>
 .sidebar-collapsed .contact-entries {scrollbar-width:none;overflow-x:hidden;}
 .sidebar-collapsed .contact-entries::-webkit-scrollbar {display:none;}
-</style>
-
-<style scoped>
-.mail-chat.workspace-thread{grid-template-columns:minmax(0,1fr);gap:0;}
-.mail-chat.workspace-thread.workspace-inspector-open{grid-template-columns:minmax(0,1fr) clamp(235px,22vw,290px);gap:10px;}
-.workspace-thread .thread{min-width:0;}
-.workspace-message-source{display:table;margin-bottom:5px;padding:2px 7px;border-radius:6px;background:var(--el-fill-color-light);color:var(--el-text-color-primary);font-size:11px;font-weight:700;}
-.workspace-mail-subject{display:block;overflow-wrap:anywhere;margin-block:4px 5px;}
-.workspace-thread .empty-thread{grid-column:1/-1;}
-@media(min-width:768px){.workspace-thread .thread{background:var(--el-bg-color-page);}.workspace-thread .thread-header{min-height:60px;}}
 </style>
