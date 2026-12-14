@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "วัตถุ",
   "emojiCatSymbols": "สัญลักษณ์",
   "emojiCatFlags": "ธง",
-  "emojiSearch": "ค้นหาอีโมจิ"
+  "emojiSearch": "ค้นหาอีโมจิ",
+  "stickersFavorites": "รายการโปรด",
+  "stickersFavoritesEmpty": "คลิกขวา (หรือกดค้าง) ที่รูปภาพหรือสติกเกอร์ในแชต แล้วเลือก “เพิ่มในสติกเกอร์” รายการโปรดจะบันทึกไว้ในบัญชีของคุณ",
+  "stickersManage": "จัดการ",
+  "stickersDone": "เสร็จ",
+  "stickersAddFavorite": "เพิ่มในสติกเกอร์",
+  "stickersFavoriteAdded": "เพิ่มในสติกเกอร์โปรดแล้ว",
+  "stickersFavoriteUnavailable": "ไฟล์นี้ใช้งานไม่ได้แล้ว",
+  "stickersFavoriteTooLarge": "ไฟล์ใหญ่เกินไปสำหรับสติกเกอร์ (สูงสุด 2 MB)",
+  "stickersFavoriteUnsupported": "เพิ่มได้เฉพาะรูปภาพ (WebP, PNG, JPEG, GIF) และสติกเกอร์ (TGS, WebM)",
+  "stickersFavoriteFull": "สติกเกอร์โปรดเต็มแล้ว (สูงสุด 100)"
 }

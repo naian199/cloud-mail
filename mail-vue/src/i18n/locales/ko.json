@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "사물",
   "emojiCatSymbols": "기호",
   "emojiCatFlags": "깃발",
-  "emojiSearch": "이모지 검색"
+  "emojiSearch": "이모지 검색",
+  "stickersFavorites": "즐겨찾기",
+  "stickersFavoritesEmpty": "채팅의 사진이나 스티커를 마우스 오른쪽 버튼(길게 누르기)으로 눌러 “스티커에 추가”를 선택하면 여기에 저장됩니다. 계정에 저장됩니다.",
+  "stickersManage": "관리",
+  "stickersDone": "완료",
+  "stickersAddFavorite": "스티커에 추가",
+  "stickersFavoriteAdded": "스티커 즐겨찾기에 추가했습니다",
+  "stickersFavoriteUnavailable": "이 파일은 더 이상 사용할 수 없습니다",
+  "stickersFavoriteTooLarge": "스티커로 쓰기에 너무 큽니다(최대 2MB)",
+  "stickersFavoriteUnsupported": "이미지(WebP, PNG, JPEG, GIF)와 스티커(TGS, WebM)만 추가할 수 있습니다",
+  "stickersFavoriteFull": "스티커 즐겨찾기가 가득 찼습니다(최대 100개)"
 }

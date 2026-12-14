@@ -213,7 +213,7 @@
                 v-for="image in m.images || []"
                 :key="image.attId || image.src"
                 class="inline-image"
-                :class="{ 'sticker-image': /^sticker.*\.webp$/i.test(image.alt || '') }"
+                :class="{ 'sticker-image': /^sticker.*\.(webp|png|gif|jpe?g)$/i.test(image.alt || '') }"
                 :style="{ '--image-aspect': imageAspects[image.attId || image.src] || 1 }"
               >
                 <el-image
@@ -413,6 +413,9 @@
           >
             <Icon icon="cloud-mail:reply" width="16" aria-hidden="true" /><span>{{ t('mailChatQuoteReply') }}</span>
           </button>
+          <button v-if="favoriteSources(messageMenu.message).length" role="menuitem" @click="menuAction('favorite')">
+            <Icon icon="cloud-mail:heart" width="16" aria-hidden="true" /><span>{{ t('stickersAddFavorite') }}</span>
+          </button>
           <button v-if="messageMenu.message && (messageMenu.message.replyText ?? messageMenu.message.text)?.trim()" role="menuitem" @click="menuAction('translate')">
             <Icon icon="cloud-mail:translate" width="16" aria-hidden="true" /><span>{{ t('translateTitle') }}</span>
           </button>
@@ -507,14 +510,15 @@ import {
   mailRemoveBoth,
   mailRemoveSelf,
   mailOpen,
-  mailInstant
+  mailInstant,
+  addStickerFavorite
 } from '@/request/mail-chat';
 import { useMailLive } from '@/composables/use-mail-live';
 import { useMailSync } from '@/composables/use-mail-sync';
 import { formatBytes } from '@/utils/file-utils';
 import { mailDate, showChatTime, chatTimeLabel, conversationSubject } from '@/utils/mail-chat-display';
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const route = useRoute(),
   router = useRouter();
 const profileDialog = ref(), contactsDrawer = ref();
@@ -735,6 +739,7 @@ async function menuAction(action) {
     } catch { ElMessage.error(t('copyFailMsg')); }
     return;
   }
+  if (action === 'favorite') { addFavorites(message); return; }
   if (action === 'translate') translationRefs.get(message.emailId)?.open();
   else if (action === 'quote') quoteMessage(message);
   else if (action === 'select') { selecting.value = true; selectedIds.value = new Set([message.emailId]); }
@@ -755,6 +760,24 @@ function menuEscape(event) {
   if(selected.value){closeThreadByUser();consume();}
 }
 const stickerErrors = reactive({});
+// Pictures and stickers in a message that can be saved to the user's sticker favourites.
+function favoriteSources(message) {
+  if (!message) return [];
+  return [
+    ...(message.images || []).filter((image) => image.attId).map((image) => image.attId),
+    ...(message.attachments || []).filter((att) => isStickerFile(att)).map((att) => att.attId)
+  ].slice(0, 9);
+}
+async function addFavorites(message) {
+  const ids = favoriteSources(message);
+  let saved = 0, failure = null;
+  for (const attId of ids) {
+    try { await addStickerFavorite(attId); saved++; }
+    catch (error) { failure = error; }
+  }
+  if (saved) ElMessage.success(t('stickersFavoriteAdded'));
+  else ElMessage.error(te(failure?.message || '') ? t(failure.message) : t('stickersErrorNetwork'));
+}
 const selecting = ref(false), selectedIds = ref(new Set()), selectionBusy = ref(false);
 const selectedMessages = computed(() => messages.value.filter(row => selectedIds.value.has(row.emailId)));
 function endSelection() { selecting.value = false; selectedIds.value = new Set(); }

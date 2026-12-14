@@ -301,5 +301,15 @@
   "emojiCatObjects": "物品",
   "emojiCatSymbols": "符号",
   "emojiCatFlags": "旗帜",
-  "emojiSearch": "搜索表情"
+  "emojiSearch": "搜索表情",
+  "stickersFavorites": "收藏",
+  "stickersFavoritesEmpty": "在聊天里右键（手机长按）图片或贴纸，选择「添加到表情」就会出现在这里，收藏会保存到你的账号。",
+  "stickersManage": "管理",
+  "stickersDone": "完成",
+  "stickersAddFavorite": "添加到表情",
+  "stickersFavoriteAdded": "已添加到表情收藏",
+  "stickersFavoriteUnavailable": "这个文件已经不可用",
+  "stickersFavoriteTooLarge": "文件太大，表情最大 2 MB",
+  "stickersFavoriteUnsupported": "只能添加图片（WebP、PNG、JPEG、GIF）和贴纸（TGS、WebM）",
+  "stickersFavoriteFull": "表情收藏已满（最多 100 个）"
 }

@@ -26,6 +26,7 @@ import { Gunzip } from 'fflate';
 const props = defineProps({
   load: { type: Function, required: true },
   format: String,
+  maxBytes: { type: Number, default: 1024 * 1024 },
   label: String
 });
 const emit = defineEmits(['error']);
@@ -103,7 +104,7 @@ async function start() {
   loading.value = true;
   try {
     const blob = await props.load();
-    if (blob.size > 1024 * 1024) throw Error('Sticker too large');
+    if (blob.size > props.maxBytes) throw Error('Sticker too large');
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (disposed) return;
     if (props.format === 'tgs') {
@@ -124,8 +125,8 @@ async function start() {
         String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
         String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
       const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
-      const png=bytes[0]===137&&String.fromCharCode(...bytes.slice(1,4))==='PNG',jpeg=bytes[0]===255&&bytes[1]===216;
-      const mime=props.format==='image'?(webp?'image/webp':png?'image/png':jpeg?'image/jpeg':''):props.format==='webp'&&webp?'image/webp':props.format==='webm'&&webm?'video/webm':'';
+      const png=bytes[0]===137&&String.fromCharCode(...bytes.slice(1,4))==='PNG',jpeg=bytes[0]===255&&bytes[1]===216,gif=String.fromCharCode(...bytes.slice(0,4))==='GIF8';
+      const mime=props.format==='image'?(webp?'image/webp':png?'image/png':jpeg?'image/jpeg':gif?'image/gif':''):props.format==='webp'&&webp?'image/webp':props.format==='webm'&&webm?'video/webm':'';
       if(!mime)throw Error('Invalid sticker');
       url.value = URL.createObjectURL(
         new Blob([bytes], { type: mime })

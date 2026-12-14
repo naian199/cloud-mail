@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Đồ vật",
   "emojiCatSymbols": "Biểu tượng",
   "emojiCatFlags": "Cờ",
-  "emojiSearch": "Tìm biểu tượng cảm xúc"
+  "emojiSearch": "Tìm biểu tượng cảm xúc",
+  "stickersFavorites": "Yêu thích",
+  "stickersFavoritesEmpty": "Nhấp chuột phải (hoặc nhấn giữ) vào ảnh hoặc nhãn dán trong cuộc trò chuyện rồi chọn “Thêm vào nhãn dán”. Mục yêu thích được lưu vào tài khoản của bạn.",
+  "stickersManage": "Quản lý",
+  "stickersDone": "Xong",
+  "stickersAddFavorite": "Thêm vào nhãn dán",
+  "stickersFavoriteAdded": "Đã thêm vào nhãn dán yêu thích",
+  "stickersFavoriteUnavailable": "Tệp này không còn khả dụng",
+  "stickersFavoriteTooLarge": "Quá lớn cho nhãn dán (tối đa 2 MB)",
+  "stickersFavoriteUnsupported": "Chỉ có thể thêm ảnh (WebP, PNG, JPEG, GIF) và nhãn dán (TGS, WebM)",
+  "stickersFavoriteFull": "Nhãn dán yêu thích đã đầy (tối đa 100)"
 }

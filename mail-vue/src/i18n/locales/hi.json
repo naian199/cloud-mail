@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "वस्तुएँ",
   "emojiCatSymbols": "प्रतीक",
   "emojiCatFlags": "झंडे",
-  "emojiSearch": "इमोजी खोजें"
+  "emojiSearch": "इमोजी खोजें",
+  "stickersFavorites": "पसंदीदा",
+  "stickersFavoritesEmpty": "चैट में किसी चित्र या स्टिकर पर राइट-क्लिक (या देर तक दबाएँ) करें और “स्टिकर में जोड़ें” चुनें। पसंदीदा आपके खाते में सहेजे जाते हैं।",
+  "stickersManage": "प्रबंधित करें",
+  "stickersDone": "हो गया",
+  "stickersAddFavorite": "स्टिकर में जोड़ें",
+  "stickersFavoriteAdded": "स्टिकर पसंदीदा में जोड़ा गया",
+  "stickersFavoriteUnavailable": "यह फ़ाइल अब उपलब्ध नहीं है",
+  "stickersFavoriteTooLarge": "स्टिकर के लिए बहुत बड़ी है (अधिकतम 2 MB)",
+  "stickersFavoriteUnsupported": "केवल चित्र (WebP, PNG, JPEG, GIF) और स्टिकर (TGS, WebM) जोड़े जा सकते हैं",
+  "stickersFavoriteFull": "स्टिकर पसंदीदा भर गए हैं (अधिकतम 100)"
 }

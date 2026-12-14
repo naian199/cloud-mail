@@ -1,5 +1,5 @@
 import { roomSchema } from './room-schema.js';
-export const MAIL_CHAT_SCHEMA_MARKER = 'mail_chat_schema_v11';
+export const MAIL_CHAT_SCHEMA_MARKER = 'mail_chat_schema_v12';
 
 export async function migrateMailChat(db) {
 	const { results } = await db.prepare('PRAGMA table_info(email)').all();
@@ -111,6 +111,10 @@ export async function migrateMailChat(db) {
       account_id INTEGER NOT NULL REFERENCES account(account_id) ON DELETE CASCADE,
       conversation_key TEXT NOT NULL, peer_email TEXT NOT NULL,
       PRIMARY KEY(user_id, account_id, conversation_key)
+    )`),
+		db.prepare(`CREATE TABLE IF NOT EXISTS mail_sticker_library (
+      user_id INTEGER PRIMARY KEY REFERENCES user(user_id) ON DELETE CASCADE,
+      library TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL DEFAULT 0
     )`),
 		db.prepare(`CREATE TABLE IF NOT EXISTS mail_removed_message (
       email_id INTEGER PRIMARY KEY REFERENCES email(email_id) ON DELETE CASCADE

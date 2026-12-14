@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Benda",
   "emojiCatSymbols": "Simbol",
   "emojiCatFlags": "Bendera",
-  "emojiSearch": "Cari emoji"
+  "emojiSearch": "Cari emoji",
+  "stickersFavorites": "Favorit",
+  "stickersFavoritesEmpty": "Klik kanan (atau tekan lama) gambar atau stiker di obrolan lalu pilih “Tambahkan ke stiker”. Favorit disimpan di akun Anda.",
+  "stickersManage": "Kelola",
+  "stickersDone": "Selesai",
+  "stickersAddFavorite": "Tambahkan ke stiker",
+  "stickersFavoriteAdded": "Ditambahkan ke stiker favorit",
+  "stickersFavoriteUnavailable": "File ini sudah tidak tersedia",
+  "stickersFavoriteTooLarge": "Terlalu besar untuk stiker (maks. 2 MB)",
+  "stickersFavoriteUnsupported": "Hanya gambar (WebP, PNG, JPEG, GIF) dan stiker (TGS, WebM) yang bisa ditambahkan",
+  "stickersFavoriteFull": "Stiker favorit penuh (maks. 100)"
 }

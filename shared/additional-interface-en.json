@@ -301,5 +301,15 @@
   "emojiCatObjects": "Objects",
   "emojiCatSymbols": "Symbols",
   "emojiCatFlags": "Flags",
-  "emojiSearch": "Search emoji"
+  "emojiSearch": "Search emoji",
+  "stickersFavorites": "Favorites",
+  "stickersFavoritesEmpty": "Right-click (or long-press) a picture or sticker in a chat and choose “Add to stickers” to keep it here. Favorites are saved to your account.",
+  "stickersManage": "Manage",
+  "stickersDone": "Done",
+  "stickersAddFavorite": "Add to stickers",
+  "stickersFavoriteAdded": "Added to sticker favorites",
+  "stickersFavoriteUnavailable": "This file is no longer available",
+  "stickersFavoriteTooLarge": "Too large for a sticker (2 MB max)",
+  "stickersFavoriteUnsupported": "Only images (WebP, PNG, JPEG, GIF) and stickers (TGS, WebM) can be added",
+  "stickersFavoriteFull": "Sticker favorites are full (100 max)"
 }

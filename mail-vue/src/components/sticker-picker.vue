@@ -103,7 +103,7 @@
                 :disabled="sending || disabled"
                 @click="choose(sticker, sticker)"
               >
-                <StickerMedia :format="sticker.source === 'public' ? 'image' : sticker.format" :label="sticker.emoji" :load="() => loadFile(sticker, sticker)" />
+                <StickerMedia :format="sticker.source === 'public' ? 'image' : mediaFormat(sticker.format)" :max-bytes="sticker.source === 'favorite' ? FAVORITE_MAX_BYTES : undefined" :label="sticker.emoji" :load="() => loadFile(sticker, sticker)" />
               </button>
             </div>
           </section>
@@ -149,6 +149,28 @@
           </div>
           <p class="sticker-hint">{{ t('stickersImportHint') }}</p>
           <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
+        </template>
+
+        <template v-else-if="view === FAVORITES_ID">
+          <div class="favorites-head">
+            <h3>{{ t('stickersFavorites') }}</h3>
+            <el-button v-if="favorites.length" text size="small" class="favorites-edit" @click="editing = !editing">{{ editing ? t('stickersDone') : t('stickersManage') }}</el-button>
+          </div>
+          <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
+          <p v-if="!favorites.length" class="sticker-hint">{{ t('stickersFavoritesEmpty') }}</p>
+          <div class="sticker-grid">
+            <div v-for="sticker in favoriteStickers" :key="sticker.id" class="favorite-item">
+              <button
+                type="button"
+                :aria-label="t('stickersFavorites')"
+                :disabled="sending || disabled || editing"
+                @click="choose(sticker, favoritesPack)"
+              >
+                <StickerMedia :format="mediaFormat(sticker.format)" :max-bytes="FAVORITE_MAX_BYTES" label="❤" :load="() => loadFile(sticker, favoritesPack)" />
+              </button>
+              <button v-if="editing" type="button" class="favorite-remove" :aria-label="t('delete')" @click="removeFavorite(sticker)">×</button>
+            </div>
+          </div>
         </template>
 
         <template v-else>
@@ -220,10 +242,15 @@ function close() {
   opened.value = false;
 }
 defineExpose({ close });
-onBeforeUnmount(() => {disposed=true;invalidate();emit('visibility', false);});
+onBeforeUnmount(() => {if(saveTimer)flushLibrary();disposed=true;invalidate();emit('visibility', false);});
 
+const FAVORITES_ID = '@favorites';
+const FAVORITE_MAX_BYTES = 2 * 1024 * 1024;
+const FORMATS = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webm: 'video/webm', tgs: 'application/x-tgsticker' };
+const mediaFormat = (format) => (['png', 'jpg', 'gif'].includes(format) ? 'image' : format);
 const RECENT_EMOJI_KEY = 'cloud-mail:recent-emoji';
 const RECENT_STICKERS_KEY = 'cloud-mail:recent-stickers';
+const FAVORITES_KEY = 'cloud-mail:sticker-favorites';
 const EMOJI_GROUPS = {
   people: 'emojiCatPeople', nature: 'emojiCatNature', foods: 'emojiCatFoods', activity: 'emojiCatActivity',
   places: 'emojiCatPlaces', objects: 'emojiCatObjects', symbols: 'emojiCatSymbols', flags: 'emojiCatFlags'
@@ -242,7 +269,11 @@ const opened = ref(false),
   sending = ref(false),
   error = ref(''),
   recentEmoji = ref(readList(RECENT_EMOJI_KEY).filter((e) => typeof e === 'string' && e.length <= 16).slice(0, 32)),
-  recentStickers = ref(readList(RECENT_STICKERS_KEY).filter(validRecent).slice(0, 12));
+  favorites = ref(readList(FAVORITES_KEY).filter((f) => f && /^[a-f0-9]{32}$/.test(f.id) && FORMATS[f.format]).slice(0, 100)),
+  recentStickers = ref(readList(RECENT_STICKERS_KEY).filter(validRecent).slice(0, 12)),
+  editing = ref(false);
+const favoritesPack = { name: FAVORITES_ID, source: 'favorite' };
+const favoriteStickers = computed(() => favorites.value.map((f) => ({ ...f, emoji: '❤' })));
 const uploadInput=ref();
 
 function readList(key) {
@@ -253,13 +284,15 @@ function writeList(key, list) {
 }
 function validRecent(s) {
   return s && typeof s === 'object' && typeof s.id === 'string' && typeof s.pack === 'string'
-    && (s.pack === DEFAULT_PACK_ID || /^[A-Za-z0-9_]{1,64}$/.test(s.pack))
-    && ['tgs', 'webp', 'webm'].includes(s.format) && ['builtin', 'public', 'telegram', undefined].includes(s.source);
+    && (s.pack === DEFAULT_PACK_ID || s.pack === FAVORITES_ID || /^[A-Za-z0-9_]{1,64}$/.test(s.pack))
+    && FORMATS[s.format] && ['builtin', 'public', 'telegram', 'favorite', undefined].includes(s.source)
+    && (s.source !== 'favorite' || favorites.value.some((f) => f.id === s.id));
 }
 
 const sources = computed(() => [
   ...(recentEmoji.value.length || recentStickers.value.length ? [{ id: 'recent', icon: 'cloud-mail:clock', label: t('stickersRecent') }] : []),
   { id: 'emoji', icon: 'cloud-mail:smile', label: t('stickersEmoji') },
+  { id: FAVORITES_ID, icon: 'cloud-mail:heart', label: t('stickersFavorites') },
   { id: DEFAULT_PACK_ID, glyph: '✨', label: t('stickersDefaultPack') },
   ...names.value.map((name) => ({ id: name, glyph: name[0].toUpperCase(), label: name }))
 ]);
@@ -272,7 +305,8 @@ const searchResults = computed(() => {
 function select(id) {
   view.value = id;
   error.value = '';
-  if (id !== 'emoji' && id !== 'recent' && id !== 'manage') {
+  editing.value = false;
+  if (id !== 'emoji' && id !== 'recent' && id !== 'manage' && id !== FAVORITES_ID) {
     activeName.value = id;
     loadPack(id);
   }
@@ -280,6 +314,7 @@ function select(id) {
 function chooseEmoji(value) {
   recentEmoji.value = [value, ...recentEmoji.value.filter((e) => e !== value)].slice(0, 32);
   writeList(RECENT_EMOJI_KEY, recentEmoji.value);
+  saveLibrary();
   emit('emoji', value);
   if (!props.compact) close();
 }
@@ -287,6 +322,70 @@ function rememberSticker(sticker, from) {
   const entry = { pack: from.name, source: from.source, id: sticker.id, emoji: sticker.emoji, format: sticker.format };
   recentStickers.value = [entry, ...recentStickers.value.filter((s) => !(s.pack === entry.pack && s.id === entry.id))].slice(0, 12);
   writeList(RECENT_STICKERS_KEY, recentStickers.value);
+  saveLibrary();
+}
+
+// The library (imported packs and recents) belongs to the account and is kept on the server,
+// so it follows the user to every device. localStorage only keeps a copy for a fast first paint.
+const PACKS_KEY = 'cloud-mail:sticker-packs';
+let saveTimer = null, libraryLoaded = false, libraryRequest = null;
+function applyLibrary(data) {
+  names.value = (data.packs || []).slice(0, 20);
+  recentEmoji.value = (data.recentEmoji || []).slice(0, 32);
+  favorites.value = (data.favorites || []).slice(0, 100);
+  recentStickers.value = (data.recentStickers || []).filter(validRecent).slice(0, 12);
+  writeList(FAVORITES_KEY, favorites.value);
+  writeList(PACKS_KEY, names.value);
+  writeList(RECENT_EMOJI_KEY, recentEmoji.value);
+  writeList(RECENT_STICKERS_KEY, recentStickers.value);
+}
+function libraryBody() {
+  return { packs: names.value, recentEmoji: recentEmoji.value, recentStickers: recentStickers.value };
+}
+function syncLibrary() {
+  if (libraryRequest) return libraryRequest;
+  libraryRequest = (async () => {
+    try {
+      const data = await http.get('/mail-chat/stickers/library', { noMsg: true });
+      if (disposed) return;
+      const local = libraryBody();
+      // Nothing saved on the account yet: upload what this browser already had.
+      if (!data.updatedAt && !data.favorites?.length && (local.packs.length || local.recentEmoji.length || local.recentStickers.length)) {
+        libraryLoaded = true;
+        flushLibrary();
+        return;
+      }
+      if (!saveTimer) applyLibrary(data);
+      libraryLoaded = true;
+    } catch {
+      // Offline or an older server: keep the local copy.
+    } finally {
+      libraryRequest = null;
+    }
+  })();
+  return libraryRequest;
+}
+function flushLibrary() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!libraryLoaded) return;
+  http.put('/mail-chat/stickers/library', libraryBody(), { noMsg: true }).catch(() => {});
+}
+async function removeFavorite(sticker) {
+  try {
+    const data = await http.delete(`/mail-chat/stickers/favorites/${sticker.id}`, { noMsg: true });
+    favorites.value = (data.favorites || []).slice(0, 100);
+    writeList(FAVORITES_KEY, favorites.value);
+    recentStickers.value = recentStickers.value.filter(validRecent);
+    writeList(RECENT_STICKERS_KEY, recentStickers.value);
+    if (!favorites.value.length) editing.value = false;
+  } catch {
+    error.value = 'stickersErrorNetwork';
+  }
+}
+function saveLibrary() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushLibrary, 600);
 }
 
 watch(
@@ -294,6 +393,7 @@ watch(
   (value) => {
     emit('visibility', value);
     if (value) init();
+    else if (saveTimer) flushLibrary();
     else invalidate();
   },
   { flush: 'sync' }
@@ -310,8 +410,9 @@ const blobCache=new Map();
 function invalidate(){version++;pending?.abort();pending=null;loading.value=false;sending.value=false;blobCache.clear();}
 function errorKey(error){return ['stickersErrorLink','stickersErrorConfig','stickersErrorAuth','stickersErrorNotFound','stickersErrorNetwork','stickersErrorEmpty','stickersErrorPublic'].includes(error?.message)?error.message:'stickersErrorNetwork';}
 async function init() {
+  const synced = syncLibrary();
   if (initialized) {
-    if (view.value !== 'emoji' && view.value !== 'recent' && view.value !== 'manage') loadPack(view.value);
+    if (![ 'emoji', 'recent', 'manage', FAVORITES_ID ].includes(view.value)) loadPack(view.value);
     return;
   }
   if (disposed) return;
@@ -329,8 +430,10 @@ async function init() {
       .filter((c) => EMOJI_GROUPS[c.id])
       .map((c) => ({ id: c.id, label: EMOJI_GROUPS[c.id], items: c.emojis.map((id) => data.emojis[id]).filter(Boolean).map(entry) }));
     emoji.value = emojiGroups.value.flatMap((g) => g.items);
-    const saved = readList('cloud-mail:sticker-packs');
+    const saved = readList(PACKS_KEY);
     names.value = saved.filter((s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(s)).slice(0, 20);
+    await synced;
+    if(disposed)return;
     // Open on what was used last; with no history yet, the emoji list.
     if (recentEmoji.value.length || recentStickers.value.length) view.value = 'recent';
   } catch {
@@ -354,7 +457,8 @@ async function importPack(){
   if(loading.value||sending.value)return;
   const data=await loadPack(packInput.value);if(!data)return;
   names.value=[data.name,...names.value.filter(name=>name.toLowerCase()!==data.name.toLowerCase())].slice(0,20);
-  writeList('cloud-mail:sticker-packs',names.value);
+  writeList(PACKS_KEY,names.value);
+  saveLibrary();
   packInput.value='';
   view.value=data.name;
 }
@@ -363,9 +467,9 @@ async function loadFile(sticker, from = pack.value) {
   const name=from?.name||from?.pack;if(!name)throw Error('stickersErrorNetwork');
   const key=`${name}:${sticker.id}`;if(blobCache.has(key))return blobCache.get(key);
   const current=version;
-  const builtin=from.source==='builtin';
-  const url = new URL(builtin?defaultStickerUrl(sticker.id):`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/file`, location.origin);
-  if(!builtin)url.search = new URLSearchParams({ name, id: sticker.id });
+  const builtin=from.source==='builtin',favorite=from.source==='favorite';
+  const url = new URL(builtin?defaultStickerUrl(sticker.id):favorite?`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/favorites/${sticker.id}`:`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/file`, location.origin);
+  if(!builtin&&!favorite)url.search = new URLSearchParams({ name, id: sticker.id });
   const response = await fetch(url, builtin?{}:{
     headers: { Authorization: localStorage.getItem('token') || '' }
   });
@@ -378,7 +482,7 @@ async function loadFile(sticker, from = pack.value) {
 }
 async function choose(sticker, recent) {
   if (sending.value || props.disabled) return;
-  const from = recent ? { name: recent.pack, source: recent.source } : pack.value;
+  const from = recent ? { name: recent.pack ?? recent.name, source: recent.source } : pack.value;
   if (!from) return;
   sending.value = true;
   const current=version,context=props.context,source=from.source;
@@ -392,12 +496,7 @@ async function choose(sticker, recent) {
     emit('attachment', {
       filename: `sticker.${format}`,
       size: blob.size,
-      contentType:
-        source==='public'?blob.type:sticker.format === 'webp'
-          ? 'image/webp'
-          : sticker.format === 'webm'
-            ? 'video/webm'
-            : 'application/x-tgsticker',
+      contentType: source==='public' ? blob.type : FORMATS[sticker.format] || 'application/x-tgsticker',
       content
     });
     rememberSticker(sticker, from);
@@ -450,6 +549,35 @@ function upload(event) {
   scrollbar-width: none;
 }
 .strip-sources::-webkit-scrollbar { display: none; }
+.favorites-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.favorites-head .favorites-edit { min-height: 26px; height: 26px; padding: 0 8px; font-size: 12px; line-height: 1; }
+.favorites-head h3 { margin: 0; }
+.favorite-item { position: relative; display: grid; }
+.favorite-item > button:first-child { width: 100%; }
+.favorite-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  color: #fff;
+  background: var(--el-color-danger);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
 .strip-item {
   flex: none;
   display: grid;
@@ -535,7 +663,7 @@ button:hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.sticker-grid>button{display:grid;place-items:center;min-width:0;min-height:74px;padding:3px;}
+.sticker-grid>button,.favorite-item>button:first-child{display:grid;place-items:center;min-width:0;min-height:74px;padding:3px;}
 .sticker-grid :deep(.sticker-media) {
   width: 66px;
   height: 66px;

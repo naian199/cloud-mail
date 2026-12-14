@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Objek",
   "emojiCatSymbols": "Simbol",
   "emojiCatFlags": "Bendera",
-  "emojiSearch": "Cari emoji"
+  "emojiSearch": "Cari emoji",
+  "stickersFavorites": "Kegemaran",
+  "stickersFavoritesEmpty": "Klik kanan (atau tekan lama) gambar atau pelekat dalam sembang dan pilih “Tambah ke pelekat”. Kegemaran disimpan dalam akaun anda.",
+  "stickersManage": "Urus",
+  "stickersDone": "Selesai",
+  "stickersAddFavorite": "Tambah ke pelekat",
+  "stickersFavoriteAdded": "Ditambah ke pelekat kegemaran",
+  "stickersFavoriteUnavailable": "Fail ini tidak lagi tersedia",
+  "stickersFavoriteTooLarge": "Terlalu besar untuk pelekat (maks. 2 MB)",
+  "stickersFavoriteUnsupported": "Hanya imej (WebP, PNG, JPEG, GIF) dan pelekat (TGS, WebM) boleh ditambah",
+  "stickersFavoriteFull": "Pelekat kegemaran sudah penuh (maks. 100)"
 }

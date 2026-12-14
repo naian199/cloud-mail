@@ -40,3 +40,4 @@ export async function fetchLinkPreviewImage(data,signal) {
   if(!response.ok||!isLinkPreviewImageType(response.headers.get('content-type')))throw Error('Preview unavailable');
   return response.blob();
 }
+export const addStickerFavorite = (attId) => http.post('/mail-chat/stickers/favorites', { attId }, { noMsg: true });
