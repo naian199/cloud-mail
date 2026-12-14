@@ -316,7 +316,7 @@
           @input="liveInput"
         />
         <div class="composer-footer">
-          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="addSticker" @upload="e => chooseFiles(ordinary(e))" />
+          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="sendSticker" @upload="e => chooseFiles(ordinary(e))" />
           <VoiceTools :context="draftKey" :disabled="sending || messageLoading" @text="text => insertEmoji(text, false)" @attachment="file=>chooseFiles({target:{files:[file]},ordinary:true})" />
           <label class="attach-label" :aria-label="t('mailChatAttach')" :title="t('mailChatAttach')" tabindex="0" @keydown.enter.prevent="$event.currentTarget.querySelector('input').click()" @keydown.space.prevent="$event.currentTarget.querySelector('input').click()">
             <Icon class="attach-icon" icon="cloud-mail:attach" width="22" aria-hidden="true" /><span>{{ t('mailChatAttach') }}</span><input type="file" multiple :disabled="sending" @change="chooseFiles" /></label
@@ -635,7 +635,7 @@ const largeAllowed = computed(() => large.config.value.enabled && !!(live.value.
 const drafts = reactive({}),
   expanded = reactive({});
 const {
-  files, fileReads, dragDepth, addSticker, dragEnter, dragOver, dragLeave, pasteFiles, dropFiles, chooseFiles
+  files, fileReads, dragDepth, dragEnter, dragOver, dragLeave, pasteFiles, dropFiles, chooseFiles
 } = useChatAttachments({
   t,
   draftKey: () => draftKey.value,
@@ -1392,11 +1392,17 @@ async function showSent(account, result, selectionVersion) {
   await bottom();
   await markRead();
 }
-async function send() {
-  if (fileReads[draftKey.value]?.count) return;
+// A sticker goes out on its own as soon as it is picked, like in other chat apps; the typed
+// draft and any attachments stay in the composer.
+function sendSticker(sticker) {
+  return send(sticker);
+}
+async function send(sticker) {
+  const only = sticker && typeof sticker === 'object' && typeof sticker.content === 'string' ? sticker : null;
+  if (!only && fileReads[draftKey.value]?.count) return;
   if (
     sending.value ||
-    (!drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length && !large.readyIds().length) ||
+    (!only && !drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length && !large.readyIds().length) ||
     !target.value ||
     large.busy()
   )
@@ -1417,12 +1423,13 @@ async function send() {
         (e) => e.toLowerCase() !== account.email.toLowerCase()
       )
     : peer;
-  const text = drafts[current] || '';
-  const largeAttIds = large.readyIds(current);
+  const text = only ? '' : drafts[current] || '';
+  const attachments = only ? [only] : files[current] || [];
+  const largeAttIds = only ? [] : large.readyIds(current);
   sending.value = true;
   const intent = JSON.stringify({
     text,
-    attachments: files[current] || [],
+    attachments,
     largeAttIds,
     replyAll: replyAll.value,
     quoteId: quoteTarget.value?.emailId || null,
@@ -1440,15 +1447,17 @@ async function send() {
           ? m.subject
           : `Re: ${m.subject || t('mailChatDefaultSubject')}`,
         text,
-        attachments: files[current] || [],
+        attachments,
         ...(largeAttIds.length ? { largeAttIds } : {})
       },
-      current,
+      only ? current + ':sticker' : current,
       intent
     );
-    if (drafts[current] === text) drafts[current] = '';
-    files[current] = [];
-    large.clear(current);
+    if (!only) {
+      if (drafts[current] === text) drafts[current] = '';
+      files[current] = [];
+      large.clear(current);
+    }
     if (version === selectionVersion) quoteTarget.value = null;
     stickerPicker.value?.close();
     stopTyping();
