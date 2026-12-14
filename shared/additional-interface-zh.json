@@ -162,7 +162,7 @@
   "stickersImportHint": "粘贴 Telegram 表情包链接或名称，支持 addstickers 和 addemoji。",
   "stickersPublicPreview": "已导入公开页面提供的部分静态预览。完整动态表情需管理员配置有效的 Telegram 机器人。",
   "stickersErrorLink": "链接无效，请使用 t.me/addstickers/名称、t.me/addemoji/名称或表情包名称。",
-  "stickersErrorConfig": "站点未配置有效的 Telegram 机器人，暂时无法导入完整表情包。",
+  "stickersErrorConfig": "站点还没有配置 Telegram 机器人，无法导入表情包。请管理员在「系统设置 → 邮件推送 → Telegram 机器人」中填写机器人 Token，或先上传本地表情。",
   "stickersErrorAuth": "Telegram 机器人 Token 无效或已撤销，请管理员更新配置；也可以上传本地表情。",
   "stickersErrorNotFound": "找不到这个表情包，请确认链接名称正确，且表情包仍公开可用。",
   "stickersErrorNetwork": "暂时无法连接 Telegram，请重试或上传本地表情。",
