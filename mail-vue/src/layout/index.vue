@@ -42,7 +42,7 @@ const adminSection = computed(() => isAdminRoute(route.name));
 // Pages that draw their own title bar.
 const ownHeader = computed(() => ['apps', 'app-detail', 'app-publish', 'me'].includes(route.name));
 const mailTabs = computed(() => mailSection.value && !(phone.value && route.name === 'content'));
-const pageHeader = computed(() => !chatRoute.value && !ownHeader.value && !adminSection.value && !mailTabs.value);
+const pageHeader = computed(() => !chatRoute.value && !ownHeader.value && !adminSection.value && !mailSection.value);
 const {collapsed:sidebarCollapsed,compact:compactSidebar}=useConversationSidebar();
 const conversationWidth = computed(() => sidebarCollapsed.value ? 64 : Math.min(420, Math.max(260, Number(uiStore.conversationWidth) || 300)));
 uiStore.asideShow = false;

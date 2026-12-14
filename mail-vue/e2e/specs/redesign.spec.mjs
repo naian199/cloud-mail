@@ -37,6 +37,9 @@ test.describe('redesigned site', () => {
     // Mail is reached from the rail or tab bar only; the Me page does not repeat it.
     await nav.locator('[data-nav="me"]').click();
     await expect(page.locator('[data-me="mail"]')).toHaveCount(0);
+    // Publishing is reached from the store page's own button, language from Settings.
+    await expect(page.locator('[data-me="publish"]')).toHaveCount(0);
+    await expect(page.locator('.me-page .language-picker')).toHaveCount(0);
     await nav.locator('[data-nav="mail"]').click();
     await expect(page.locator('.mail-tabs .mail-tab.active')).toBeVisible();
     // External conversations are a mail tab, not a chat segment.

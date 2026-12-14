@@ -17,11 +17,6 @@
       <RouterLink class="me-row" to="/settings"><Icon icon="cloud-mail:settings" width="21" /><span>{{ t('settings') }}</span><Icon class="me-chevron" icon="cloud-mail:chevron" width="18" /></RouterLink>
     </section>
 
-    <section v-if="canPublish" class="me-group">
-      <h2>{{ t('navStore') }}</h2>
-      <RouterLink class="me-row" to="/apps/publish" data-me="publish"><Icon icon="cloud-mail:upload" width="21" /><span>{{ t('appPublishTitle') }}</span><Icon class="me-chevron" icon="cloud-mail:chevron" width="18" /></RouterLink>
-    </section>
-
     <!-- Desktop reaches the admin workspace from the rail; the phone tab bar has no such entry. -->
     <section v-if="phone && canOpenAdmin(user.user.permKeys)" class="me-group">
       <RouterLink class="me-row" :to="{ name: 'admin' }" data-me="admin">
@@ -33,22 +28,19 @@
 
     <section class="me-group">
       <button type="button" class="me-row" data-me="theme" @click="toggleDark"><Icon :icon="ui.dark ? 'cloud-mail:sun' : 'cloud-mail:moon'" width="21" /><span>{{ t(ui.dark ? 'meLightMode' : 'meDarkMode') }}</span></button>
-      <div class="me-row me-language" @click.stop><Icon icon="cloud-mail:translate" width="21" /><LanguageSelect /></div>
       <button type="button" class="me-row me-logout" :disabled="leaving" @click="leave"><Icon icon="cloud-mail:logout" width="21" /><span>{{ t('logOut') }}</span></button>
     </section>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { Icon } from '@iconify/vue';
 import { useI18n } from 'vue-i18n';
 import UserAvatar from '@/components/user-avatar.vue';
-import LanguageSelect from '@/components/language-select.vue';
 import { useUserStore } from '@/store/user';
 import { useUiStore } from '@/store/ui';
-import { hasPerm } from '@/perm/perm.js';
 import { canOpenAdmin } from '@/perm/admin-pages.mjs';
 import { logout } from '@/request/login.js';
 import { useBreakpoint } from '@/composables/use-breakpoint.js';
@@ -61,7 +53,6 @@ const ui = useUiStore();
 const router = useRouter();
 const { isPhone: phone } = useBreakpoint();
 const quota = reactive(useAccountQuota());
-const canPublish = computed(() => hasPerm('app:publish'));
 
 function toggleDark() {
   const next = !ui.dark;
@@ -95,6 +86,5 @@ async function leave() {
 .me-quota { display:flex; flex-wrap:wrap; gap:4px 14px; margin:4px 0 0; font-size:12px; color:var(--el-text-color-secondary); }
 .me-quota div { display:flex; gap:4px; }
 .me-quota dd { margin:0; color:var(--el-text-color-regular); }
-.me-language :deep(.el-select) { flex:1; }
 .me-logout { color:var(--el-color-danger); }
 </style>
