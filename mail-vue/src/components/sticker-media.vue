@@ -1,10 +1,10 @@
 <template>
-  <div ref="host" class="sticker-media" :aria-label="label" :aria-busy="loading">
+  <div ref="host" class="sticker-media" :aria-label="label" :aria-busy="loading" @pointerenter="preview(true)" @pointerleave="preview(false)">
     <img v-if="url && ['webp','image'].includes(format)" :src="url" :alt="label" @error="fail" />
     <video
       v-else-if="url && format === 'webm'"
       :src="url"
-      autoplay
+      :autoplay="!reduced"
       loop
       muted
       playsinline
@@ -29,6 +29,15 @@ const props = defineProps({
   label: String
 });
 const emit = defineEmits(['error']);
+// With reduced motion requested (for example Windows "Animation effects" off), stickers stay
+// still until pointed at instead of never moving at all.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function preview(on) {
+  if (!reduced) return;
+  const video = host.value?.querySelector('video');
+  if (on) { animation?.play(); video?.play().catch(() => {}); }
+  else { animation?.goToAndStop(0, true); if (video) { video.pause(); video.currentTime = 0; } }
+}
 function fail() { failed.value = true; emit('error'); }
 const host = ref(null),
   animationHost = ref(null),
@@ -106,7 +115,7 @@ async function start() {
         container: animationHost.value,
         renderer: 'svg',
         loop: true,
-        autoplay: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        autoplay: !reduced,
         animationData: data,
         rendererSettings: { progressiveLoad: true }
       });
@@ -133,11 +142,10 @@ onMounted(() => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
         start();
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animation?.play();
-        host.value
-          ?.querySelector('video')
-          ?.play()
-          .catch(() => {});
+        if (!reduced) {
+          animation?.play();
+          host.value?.querySelector('video')?.play().catch(() => {});
+        }
       } else {
         animation?.pause();
         host.value?.querySelector('video')?.pause();
