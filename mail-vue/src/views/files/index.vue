@@ -1,7 +1,6 @@
 <template>
   <div class="files-page">
     <header class="files-header">
-      <h1>{{ t('cloudFileTitle') }}</h1>
       <p class="files-hint">{{ t('cloudFileHint') }}</p>
       <div class="files-tools">
         <el-input v-model="query" clearable :placeholder="t('cloudFileSearch')" :aria-label="t('cloudFileSearch')" class="files-search">
@@ -155,8 +154,7 @@ async function remove(item) {
 
 <style scoped>
 .files-page { height: 100%; overflow: auto; padding: 20px 24px 32px; box-sizing: border-box; max-width: 980px; }
-.files-header h1 { margin: 0; font-size: 20px; font-weight: 600; }
-.files-hint { margin: 6px 0 14px; font-size: 13px; color: var(--el-text-color-secondary); line-height: 1.6; }
+.files-hint { margin: 0 0 14px; font-size: 13px; color: var(--el-text-color-secondary); line-height: 1.6; }
 .files-tools { display: flex; gap: 10px; }
 .files-search { flex: 1; min-width: 0; }
 .files-sort { width: 150px; flex: none; }

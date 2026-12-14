@@ -81,9 +81,17 @@
               :disabled="loading || sending"
             /><el-button :loading="loading" :disabled="!packInput.trim() || sending" @click="importPack">{{
               t('stickersImport')
-            }}</el-button>
+            }}</el-button
+            ><!-- Local upload sits on the same row as an icon button; its formats are in the tooltip. --><el-button
+              class="sticker-upload"
+              :disabled="sending"
+              :aria-label="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
+              :title="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
+              @click="uploadInput?.click()"
+              ><Icon icon="cloud-mail:upload" width="17" aria-hidden="true"
+            /></el-button>
+            <input ref="uploadInput" type="file" hidden accept=".webp,.tgs,.webm,image/webp,video/webm,application/x-tgsticker" multiple @change="upload" />
           </div>
-          <div class="sticker-upload-row"><el-button size="small" :disabled="sending" @click="uploadInput?.click()">{{ t('stickersUploadAction') }}</el-button><small>WebP · TGS · WebM</small><input ref="uploadInput" type="file" hidden accept=".webp,.tgs,.webm,image/webp,video/webm,application/x-tgsticker" multiple @change="upload" /></div>
           <p v-if="!pack" class="sticker-hint">{{ t('stickersImportHint') }}</p>
           <p v-if="pack?.partial" class="sticker-preview-note" role="status">{{ t('stickersPublicPreview') }}</p>
           <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
@@ -120,6 +128,7 @@ import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import http from '@/axios';
 import StickerMedia from './sticker-media.vue';
+import { Icon } from '@iconify/vue';
 import { fileToBase64 } from '@/utils/file-utils';
 import {packName as normalizePackName} from '../../../shared/telegram-pack-name.mjs';
 const props = defineProps({ disabled: Boolean, compact: Boolean, dock: Object, context: String });
@@ -362,10 +371,10 @@ button:hover {
   display: flex;
   gap: 5px;
 }
-.sticker-import>.el-button{font-size:13px;padding:8px 12px;flex-shrink:0;min-height:32px;background:var(--el-color-primary);color:var(--el-color-white);border-radius:6px;}
-.sticker-upload-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
-.sticker-upload-row .el-button{font-size:12px;padding:6px 10px;border:1px solid var(--el-border-color);border-radius:6px;background:var(--el-fill-color-light);}
-.sticker-upload-row small,.sticker-hint{color:var(--el-text-color-secondary);font-size:11px;}
+.sticker-import>.el-button{font-size:13px;padding:8px 12px;flex-shrink:0;min-height:32px;margin:0;background:var(--el-color-primary);color:var(--el-color-white);border-radius:6px;}
+.sticker-import>.el-button.sticker-upload{width:32px;padding:0;color:var(--el-text-color-regular);background:var(--el-fill-color-light);border:1px solid var(--el-border-color);}
+.sticker-import>.el-button.sticker-upload:hover{color:var(--el-color-primary);}
+.sticker-hint{color:var(--el-text-color-secondary);font-size:11px;margin:8px 0 0;}
 .sticker-preview-note{color:var(--el-color-warning);}
 .sticker-error{color:var(--el-color-danger);}
 .sticker-import .el-input {

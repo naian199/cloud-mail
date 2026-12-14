@@ -41,8 +41,14 @@ test('administrators access management pages from the workspace on desktop and p
     await page.locator('[data-nav="admin"]').click();
   }
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.locator('.admin-intro h1')).toBeVisible();
-  await page.locator('.admin-module[href="/all-users"]').click();
+  await expect(page.locator('.admin-home h1')).toHaveText('Admin workspace');
+  if (isPhone(testInfo)) {
+    await page.locator('.admin-module[href="/all-users"]').click();
+  } else {
+    // The admin bar lists every page, so the desktop home does not repeat them as a module list.
+    await expect(page.locator('.admin-module')).toHaveCount(0);
+    await page.locator('.admin-page-link[href="/all-users"]').click();
+  }
   await expect(page).toHaveURL(/\/all-users$/);
   if (isPhone(testInfo)) {
     await page.locator('.admin-mobile-menu button').click();

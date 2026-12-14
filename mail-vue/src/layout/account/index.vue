@@ -2,7 +2,6 @@
   <div class="account-box">
     <div class="head-opt">
       <Icon v-perm="'account:add'" class="icon add" icon="ion:add-outline" width="23" height="23" @click="add"/>
-      <Icon class="icon refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
     </div>
     <el-scrollbar class="scrollbar" ref="scrollbarRef">
       <div v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
@@ -327,6 +326,9 @@ function remove(account) {
     })
   });
 }
+
+// The mail list's refresh button reloads this panel too, so the panel needs no button of its own.
+watch(() => uiStore.accountReload, refresh)
 
 function refresh() {
   if (loading.value) {

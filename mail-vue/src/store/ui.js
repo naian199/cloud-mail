@@ -10,6 +10,7 @@ export const useUiStore = defineStore('ui', {
         accountShow: false,
         backgroundLoading: true,
         changeNotice: 0,
+        accountReload: 0,
         writerRef: null,
         changePreview: 0,
         previewData: {},
