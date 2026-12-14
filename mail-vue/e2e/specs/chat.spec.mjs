@@ -79,9 +79,10 @@ test('contacts drawer opens from ?contacts=1', async ({ page }) => {
   await expect(page.locator('.el-drawer:visible .friend-request input')).toBeVisible();
 });
 
-test('sticker panel: built-in pack is ready to use, import tools sit behind "+", recent fills in', async ({ page }) => {
+test('sticker panel: built-in pack is ready to use, a picked sticker sends at once, import tools sit behind "+", recent fills in', async ({ page }) => {
   await page.addInitScript(() => { localStorage.removeItem('cloud-mail:recent-emoji'); localStorage.removeItem('cloud-mail:recent-stickers'); });
   await openThread(page);
+  await page.locator('.composer textarea').fill('draft stays');
   await page.locator('.sticker-trigger:visible').first().click();
   const picker = page.locator('.sticker-picker');
   await expect(picker.locator('[data-source="emoji"]')).toHaveAttribute('aria-selected', 'true');
@@ -94,8 +95,12 @@ test('sticker panel: built-in pack is ready to use, import tools sit behind "+",
   await picker.locator('[data-source="manage"]').click();
   await expect(picker.locator('.sticker-import .el-input input')).toBeVisible();
   await picker.locator('[data-source="@noto"]').click();
+  // Picking a sticker sends it straight away, as a sticker message; the draft is left alone.
+  const before = await page.locator('.bubble .sticker-media').count();
   await picker.locator('.sticker-grid button').first().click();
-  await expect(page.locator('.composer .chosen-file')).toHaveCount(1);
+  await expect(page.locator('.bubble .sticker-media')).toHaveCount(before + 1);
+  await expect(page.locator('.composer .chosen-file')).toHaveCount(0);
+  await expect(page.locator('.composer textarea')).toHaveValue('draft stays');
   await page.locator('.sticker-trigger:visible').first().click();
   await expect(picker.locator('[data-source="recent"]')).toBeVisible();
   await picker.locator('[data-source="recent"]').click();
