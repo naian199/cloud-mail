@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "物",
   "emojiCatSymbols": "記号",
   "emojiCatFlags": "旗",
-  "emojiSearch": "絵文字を検索"
+  "emojiSearch": "絵文字を検索",
+  "stickersFavorites": "お気に入り",
+  "stickersFavoritesEmpty": "チャットの画像やスタンプを右クリック（長押し）して「スタンプに追加」を選ぶとここに保存されます。アカウントに保存されます。",
+  "stickersManage": "管理",
+  "stickersDone": "完了",
+  "stickersAddFavorite": "スタンプに追加",
+  "stickersFavoriteAdded": "お気に入りに追加しました",
+  "stickersFavoriteUnavailable": "このファイルは利用できなくなりました",
+  "stickersFavoriteTooLarge": "スタンプには大きすぎます（最大 2 MB）",
+  "stickersFavoriteUnsupported": "追加できるのは画像（WebP、PNG、JPEG、GIF）とスタンプ（TGS、WebM）のみです",
+  "stickersFavoriteFull": "お気に入りがいっぱいです（最大 100 件）"
 }

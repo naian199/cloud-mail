@@ -12,6 +12,11 @@ import brandAvatar from '../service/brand-avatar-service';
 app.post('/mail-chat/transcribe',async c=>c.json(result.ok(await voice.transcribe(c,await c.req.json()))));
 app.get('/mail-chat/brand-avatar', c => brandAvatar.get(c));
 app.get('/mail-chat/stickers/pack', async c => c.json(result.ok(await stickers.pack(c, c.req.query('name')))));
+app.get('/mail-chat/stickers/library', async c => c.json(result.ok(await stickers.library(c))));
+app.put('/mail-chat/stickers/library', async c => c.json(result.ok(await stickers.saveLibrary(c, await c.req.json()))));
+app.post('/mail-chat/stickers/favorites', async c => c.json(result.ok(await stickers.addFavorite(c, await c.req.json()))));
+app.delete('/mail-chat/stickers/favorites/:id', async c => c.json(result.ok(await stickers.removeFavorite(c, c.req.param('id')))));
+app.get('/mail-chat/stickers/favorites/:id', async c => stickers.favorite(c, c.req.param('id')));
 app.get('/mail-chat/stickers/file', async c => stickers.file(c,c.req.query('name'),c.req.query('id')));
 
 app.get('/mail-chat/translation/config', async (c) => c.json(result.ok(translation.publicConfig(await translation.config(c)))));

@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "物品",
   "emojiCatSymbols": "符號",
   "emojiCatFlags": "旗幟",
-  "emojiSearch": "搜尋表情符號"
+  "emojiSearch": "搜尋表情符號",
+  "stickersFavorites": "收藏",
+  "stickersFavoritesEmpty": "在聊天中右鍵（手機長按）圖片或貼圖，選擇「加入表情」就會出現在這裡，收藏會儲存到你的帳號。",
+  "stickersManage": "管理",
+  "stickersDone": "完成",
+  "stickersAddFavorite": "加入表情",
+  "stickersFavoriteAdded": "已加入表情收藏",
+  "stickersFavoriteUnavailable": "這個檔案已無法使用",
+  "stickersFavoriteTooLarge": "檔案太大，表情最大 2 MB",
+  "stickersFavoriteUnsupported": "只能加入圖片（WebP、PNG、JPEG、GIF）和貼圖（TGS、WebM）",
+  "stickersFavoriteFull": "表情收藏已滿（最多 100 個）"
 }

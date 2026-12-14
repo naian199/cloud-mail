@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Предметы",
   "emojiCatSymbols": "Символы",
   "emojiCatFlags": "Флаги",
-  "emojiSearch": "Поиск эмодзи"
+  "emojiSearch": "Поиск эмодзи",
+  "stickersFavorites": "Избранное",
+  "stickersFavoritesEmpty": "Нажмите правой кнопкой (или удерживайте) на изображение или стикер в чате и выберите «Добавить в стикеры». Избранное сохраняется в вашем аккаунте.",
+  "stickersManage": "Управлять",
+  "stickersDone": "Готово",
+  "stickersAddFavorite": "Добавить в стикеры",
+  "stickersFavoriteAdded": "Добавлено в избранные стикеры",
+  "stickersFavoriteUnavailable": "Этот файл больше недоступен",
+  "stickersFavoriteTooLarge": "Слишком большой для стикера (макс. 2 МБ)",
+  "stickersFavoriteUnsupported": "Можно добавлять только изображения (WebP, PNG, JPEG, GIF) и стикеры (TGS, WebM)",
+  "stickersFavoriteFull": "Избранные стикеры заполнены (макс. 100)"
 }

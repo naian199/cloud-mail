@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Objetos",
   "emojiCatSymbols": "Símbolos",
   "emojiCatFlags": "Bandeiras",
-  "emojiSearch": "Pesquisar emoji"
+  "emojiSearch": "Pesquisar emoji",
+  "stickersFavorites": "Favoritos",
+  "stickersFavoritesEmpty": "Clique com o botão direito (ou toque e segure) em uma imagem ou figurinha no chat e escolha “Adicionar às figurinhas”. Os favoritos ficam salvos na sua conta.",
+  "stickersManage": "Gerenciar",
+  "stickersDone": "Concluir",
+  "stickersAddFavorite": "Adicionar às figurinhas",
+  "stickersFavoriteAdded": "Adicionado às figurinhas favoritas",
+  "stickersFavoriteUnavailable": "Este arquivo não está mais disponível",
+  "stickersFavoriteTooLarge": "Grande demais para uma figurinha (máx. 2 MB)",
+  "stickersFavoriteUnsupported": "Só é possível adicionar imagens (WebP, PNG, JPEG, GIF) e figurinhas (TGS, WebM)",
+  "stickersFavoriteFull": "As figurinhas favoritas estão cheias (máx. 100)"
 }

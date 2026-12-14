@@ -1014,5 +1014,15 @@
   "emojiCatObjects": "Предмети",
   "emojiCatSymbols": "Символи",
   "emojiCatFlags": "Прапори",
-  "emojiSearch": "Пошук емодзі"
+  "emojiSearch": "Пошук емодзі",
+  "stickersFavorites": "Вибране",
+  "stickersFavoritesEmpty": "Клацніть правою кнопкою (або утримуйте) зображення чи стікер у чаті й виберіть «Додати до стікерів». Вибране зберігається у вашому обліковому записі.",
+  "stickersManage": "Керувати",
+  "stickersDone": "Готово",
+  "stickersAddFavorite": "Додати до стікерів",
+  "stickersFavoriteAdded": "Додано до вибраних стікерів",
+  "stickersFavoriteUnavailable": "Цей файл більше недоступний",
+  "stickersFavoriteTooLarge": "Завеликий для стікера (макс. 2 МБ)",
+  "stickersFavoriteUnsupported": "Можна додавати лише зображення (WebP, PNG, JPEG, GIF) і стікери (TGS, WebM)",
+  "stickersFavoriteFull": "Вибрані стікери заповнено (макс. 100)"
 }
