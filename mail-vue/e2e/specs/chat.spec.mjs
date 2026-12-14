@@ -78,3 +78,26 @@ test('contacts drawer opens from ?contacts=1', async ({ page }) => {
   await open(page, '/mail-chat?contacts=1');
   await expect(page.locator('.el-drawer:visible .friend-request input')).toBeVisible();
 });
+
+test('sticker panel: built-in pack is ready to use, import tools sit behind "+", recent fills in', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem('cloud-mail:recent-emoji'); localStorage.removeItem('cloud-mail:recent-stickers'); });
+  await openThread(page);
+  await page.locator('.sticker-trigger:visible').first().click();
+  const picker = page.locator('.sticker-picker');
+  await expect(picker.locator('[data-source="emoji"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(picker.locator('[data-source="recent"]')).toHaveCount(0);
+  await expect(picker.locator('.sticker-import')).toHaveCount(0);
+  await picker.locator('[data-source="@noto"]').click();
+  await expect(picker.locator('.sticker-grid button')).toHaveCount(29);
+  await expect(picker.locator('.sticker-grid .sticker-animation svg').first()).toBeVisible();
+  await expect(picker.locator('.sticker-credit')).toHaveAttribute('href', /noto-emoji-animation/);
+  await picker.locator('[data-source="manage"]').click();
+  await expect(picker.locator('.sticker-import .el-input input')).toBeVisible();
+  await picker.locator('[data-source="@noto"]').click();
+  await picker.locator('.sticker-grid button').first().click();
+  await expect(page.locator('.composer .chosen-file')).toHaveCount(1);
+  await page.locator('.sticker-trigger:visible').first().click();
+  await expect(picker.locator('[data-source="recent"]')).toBeVisible();
+  await picker.locator('[data-source="recent"]').click();
+  await expect(picker.locator('.sticker-grid button')).toHaveCount(1);
+});

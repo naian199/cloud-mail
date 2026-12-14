@@ -1001,5 +1001,18 @@
   "adminContent": "Inhoudsbeheer",
   "adminOperations": "Systeem en statistieken",
   "adminClearInviteCodes": "Ongeldige codes wissen",
-  "adminNoMatchingApps": "Geen overeenkomende apps."
+  "adminNoMatchingApps": "Geen overeenkomende apps.",
+  "stickersDefaultPack": "Standaardstickers",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Recent gebruikt",
+  "stickersAdd": "Stickers toevoegen",
+  "emojiCatPeople": "Smileys en mensen",
+  "emojiCatNature": "Dieren en natuur",
+  "emojiCatFoods": "Eten en drinken",
+  "emojiCatActivity": "Activiteiten",
+  "emojiCatPlaces": "Reizen en plaatsen",
+  "emojiCatObjects": "Voorwerpen",
+  "emojiCatSymbols": "Symbolen",
+  "emojiCatFlags": "Vlaggen",
+  "emojiSearch": "Emoji zoeken"
 }

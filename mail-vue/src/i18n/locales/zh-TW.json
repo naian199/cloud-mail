@@ -693,7 +693,7 @@
   "stickersImportHint": "Paste a Telegram pack link or name. Supports addstickers and addemoji.",
   "stickersPublicPreview": "Imported the static previews available on the public page. Full animated packs need a valid site Telegram bot.",
   "stickersErrorLink": "Use t.me/addstickers/name, t.me/addemoji/name or a pack name.",
-  "stickersErrorConfig": "The site needs a valid Telegram bot to import complete packs.",
+  "stickersErrorConfig": "網站尚未設定 Telegram 機器人，無法匯入貼圖包。請管理員在「系統設定 → 郵件推送 → Telegram 機器人」中填寫機器人 Token，或先上傳本機貼圖。",
   "stickersErrorAuth": "The Telegram bot token is invalid or revoked. Ask the administrator to update it, or upload local stickers.",
   "stickersErrorNotFound": "Sticker pack not found. Check the name and whether the pack is still public.",
   "stickersErrorNetwork": "Cannot reach Telegram. Retry or upload local stickers.",
@@ -1001,5 +1001,18 @@
   "adminContent": "內容管理",
   "adminOperations": "系統與數據",
   "adminClearInviteCodes": "清理失效金鑰",
-  "adminNoMatchingApps": "找不到符合條件的應用程式。"
+  "adminNoMatchingApps": "找不到符合條件的應用程式。",
+  "stickersDefaultPack": "預設貼圖",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "最近使用",
+  "stickersAdd": "新增貼圖",
+  "emojiCatPeople": "表情與人物",
+  "emojiCatNature": "動物與自然",
+  "emojiCatFoods": "食物與飲料",
+  "emojiCatActivity": "活動",
+  "emojiCatPlaces": "旅遊與地點",
+  "emojiCatObjects": "物品",
+  "emojiCatSymbols": "符號",
+  "emojiCatFlags": "旗幟",
+  "emojiSearch": "搜尋表情符號"
 }

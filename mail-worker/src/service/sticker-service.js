@@ -18,7 +18,9 @@ export default {
     try{
       const pack=await fetchPublicPack(name);
       await c.env.kv.put(key,JSON.stringify(pack),{expirationTtl:900});return pack;
-    }catch(error){fail(['stickersErrorAuth','stickersErrorNotFound'].includes(botError?.message)?botError:error);}
+    // Telegram's public pages no longer list a pack's stickers, so without a bot the preview
+    // fallback fails too; say that the bot is missing rather than that the preview is empty.
+    }catch(error){fail(['stickersErrorAuth','stickersErrorNotFound','stickersErrorConfig'].includes(botError?.message)?botError:error);}
   },
   async file(c,name,id){
     const pack=await this.pack(c,name),sticker=pack.stickers.find(item=>item.id===id);

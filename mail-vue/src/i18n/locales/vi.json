@@ -1001,5 +1001,18 @@
   "adminContent": "Quản lý nội dung",
   "adminOperations": "Hệ thống và thống kê",
   "adminClearInviteCodes": "Xóa mã không hợp lệ",
-  "adminNoMatchingApps": "Không có ứng dụng phù hợp."
+  "adminNoMatchingApps": "Không có ứng dụng phù hợp.",
+  "stickersDefaultPack": "Nhãn dán mặc định",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Dùng gần đây",
+  "stickersAdd": "Thêm nhãn dán",
+  "emojiCatPeople": "Mặt cười & con người",
+  "emojiCatNature": "Động vật & thiên nhiên",
+  "emojiCatFoods": "Đồ ăn & thức uống",
+  "emojiCatActivity": "Hoạt động",
+  "emojiCatPlaces": "Du lịch & địa điểm",
+  "emojiCatObjects": "Đồ vật",
+  "emojiCatSymbols": "Biểu tượng",
+  "emojiCatFlags": "Cờ",
+  "emojiSearch": "Tìm biểu tượng cảm xúc"
 }

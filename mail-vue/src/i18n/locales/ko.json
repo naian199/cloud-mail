@@ -1001,5 +1001,18 @@
   "adminContent": "콘텐츠 관리",
   "adminOperations": "시스템 및 분석",
   "adminClearInviteCodes": "유효하지 않은 코드 삭제",
-  "adminNoMatchingApps": "조건에 맞는 앱이 없습니다."
+  "adminNoMatchingApps": "조건에 맞는 앱이 없습니다.",
+  "stickersDefaultPack": "기본 스티커",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "최근 사용",
+  "stickersAdd": "스티커 추가",
+  "emojiCatPeople": "스마일리 및 사람",
+  "emojiCatNature": "동물 및 자연",
+  "emojiCatFoods": "음식 및 음료",
+  "emojiCatActivity": "활동",
+  "emojiCatPlaces": "여행 및 장소",
+  "emojiCatObjects": "사물",
+  "emojiCatSymbols": "기호",
+  "emojiCatFlags": "깃발",
+  "emojiSearch": "이모지 검색"
 }

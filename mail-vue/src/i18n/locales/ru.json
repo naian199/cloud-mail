@@ -1001,5 +1001,18 @@
   "adminContent": "Управление контентом",
   "adminOperations": "Система и статистика",
   "adminClearInviteCodes": "Удалить недействительные коды",
-  "adminNoMatchingApps": "Подходящих приложений нет."
+  "adminNoMatchingApps": "Подходящих приложений нет.",
+  "stickersDefaultPack": "Стикеры по умолчанию",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Недавние",
+  "stickersAdd": "Добавить стикеры",
+  "emojiCatPeople": "Смайлики и люди",
+  "emojiCatNature": "Животные и природа",
+  "emojiCatFoods": "Еда и напитки",
+  "emojiCatActivity": "Занятия",
+  "emojiCatPlaces": "Путешествия и места",
+  "emojiCatObjects": "Предметы",
+  "emojiCatSymbols": "Символы",
+  "emojiCatFlags": "Флаги",
+  "emojiSearch": "Поиск эмодзи"
 }

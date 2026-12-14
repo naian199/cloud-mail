@@ -1001,5 +1001,18 @@
   "adminContent": "การจัดการเนื้อหา",
   "adminOperations": "ระบบและสถิติ",
   "adminClearInviteCodes": "ล้างรหัสที่ใช้ไม่ได้",
-  "adminNoMatchingApps": "ไม่พบแอปที่ตรงกับเงื่อนไข"
+  "adminNoMatchingApps": "ไม่พบแอปที่ตรงกับเงื่อนไข",
+  "stickersDefaultPack": "สติกเกอร์เริ่มต้น",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "ใช้ล่าสุด",
+  "stickersAdd": "เพิ่มสติกเกอร์",
+  "emojiCatPeople": "หน้ายิ้มและผู้คน",
+  "emojiCatNature": "สัตว์และธรรมชาติ",
+  "emojiCatFoods": "อาหารและเครื่องดื่ม",
+  "emojiCatActivity": "กิจกรรม",
+  "emojiCatPlaces": "การเดินทางและสถานที่",
+  "emojiCatObjects": "วัตถุ",
+  "emojiCatSymbols": "สัญลักษณ์",
+  "emojiCatFlags": "ธง",
+  "emojiSearch": "ค้นหาอีโมจิ"
 }

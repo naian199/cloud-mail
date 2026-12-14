@@ -1001,5 +1001,18 @@
   "adminContent": "コンテンツ管理",
   "adminOperations": "システムと分析",
   "adminClearInviteCodes": "無効なコードを削除",
-  "adminNoMatchingApps": "条件に合うアプリが見つかりません。"
+  "adminNoMatchingApps": "条件に合うアプリが見つかりません。",
+  "stickersDefaultPack": "デフォルトのステッカー",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "最近使ったもの",
+  "stickersAdd": "ステッカーを追加",
+  "emojiCatPeople": "スマイリーと人",
+  "emojiCatNature": "動物と自然",
+  "emojiCatFoods": "食べ物と飲み物",
+  "emojiCatActivity": "アクティビティ",
+  "emojiCatPlaces": "旅行と場所",
+  "emojiCatObjects": "物",
+  "emojiCatSymbols": "記号",
+  "emojiCatFlags": "旗",
+  "emojiSearch": "絵文字を検索"
 }

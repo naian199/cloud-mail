@@ -35,7 +35,7 @@ async function call(token, method, params, request) {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(params),
-		redirect: 'error',
+		redirect: 'manual',
 		signal: AbortSignal.timeout(15000)
 	}); } catch { throw Error('stickersErrorNetwork'); }
 	if ([401,403].includes(response.status)) throw Error('stickersErrorAuth');
@@ -73,7 +73,7 @@ export async function fetchSticker(token, id, request = fetch) {
 	)
 		throw Error('Invalid sticker file');
 	const response = await request(`https://api.telegram.org/file/bot${token}/${file.file_path}`, {
-		redirect: 'error',
+		redirect: 'manual',
 		signal: AbortSignal.timeout(15000)
 	});
 	return bounded(response);
@@ -91,7 +91,7 @@ export async function fetchPublicPack(value,request=fetch) {
   let failure;
   for(const kind of ['addstickers','addemoji']){
   try{
-  const response=await request(`https://t.me/${kind}/${encodeURIComponent(name)}`,{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'text/html'}});
+  const response=await request(`https://t.me/${kind}/${encodeURIComponent(name)}`,{redirect:'manual',signal:AbortSignal.timeout(8000),headers:{Accept:'text/html'}});
   if(response.status===404)throw Error('stickersErrorNotFound');
   const html=new TextDecoder().decode(await bounded(response));
   const {document}=parseHTML(html);
@@ -112,7 +112,7 @@ export async function fetchPublicPack(value,request=fetch) {
 }
 export async function fetchPublicSticker(value,request=fetch) {
   const url=publicStickerUrl(value);if(!url)throw Error('stickersErrorPublic');
-  const response=await request(url,{redirect:'error',signal:AbortSignal.timeout(15000)});
+  const response=await request(url,{redirect:'manual',signal:AbortSignal.timeout(15000)});
   const bytes=await bounded(response),head=String.fromCharCode(...bytes.slice(0,12));
   const mime=head.startsWith('RIFF')&&head.slice(8)==='WEBP'?'image/webp':bytes[0]===137&&head.slice(1,4)==='PNG'?'image/png':bytes[0]===255&&bytes[1]===216?'image/jpeg':'';
   if(!mime)throw Error('stickersErrorPublic');
