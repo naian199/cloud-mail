@@ -1,5 +1,5 @@
 import { randomUUID } from '@/utils/uuid';
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue';
 import { mailLive, mailPresence } from '@/request/mail-chat';
 
 export function useMailLive(accountId, selected, connected) {
@@ -86,11 +86,15 @@ export function useMailLive(accountId, selected, connected) {
     refresh();
   });
   watch(connected, visibility);
+  let shown = true;
+  onDeactivated(() => { shown = false; });
+  onActivated(() => { if (!shown) { shown = true; refresh(); } });
   onMounted(() => {
     announce(false);
     timer = setInterval(() => {
       announce(Date.now() - lastTyping < 3000);
-      refresh();
+      // A chat kept alive behind another page does not need the peer's typing state.
+      if (shown && !document.hidden) refresh();
     }, 20000);
     document.addEventListener('visibilitychange', visibility);
   });
