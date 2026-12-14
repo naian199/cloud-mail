@@ -288,5 +288,18 @@
   "navigationMessages": "Messages",
   "navigationAccountMenu": "Account and preferences",
   "navigationLightMode": "Switch to light mode",
-  "navigationDarkMode": "Switch to dark mode"
+  "navigationDarkMode": "Switch to dark mode",
+  "stickersDefaultPack": "Default stickers",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Recently used",
+  "stickersAdd": "Add stickers",
+  "emojiCatPeople": "Smileys & People",
+  "emojiCatNature": "Animals & Nature",
+  "emojiCatFoods": "Food & Drink",
+  "emojiCatActivity": "Activities",
+  "emojiCatPlaces": "Travel & Places",
+  "emojiCatObjects": "Objects",
+  "emojiCatSymbols": "Symbols",
+  "emojiCatFlags": "Flags",
+  "emojiSearch": "Search emoji"
 }

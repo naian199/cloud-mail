@@ -21,6 +21,11 @@ lockfiles describe the versions in use. In particular:
   `mail-vue/public/tinymce/notices.txt`, and are copied into the frontend build.
 - Emoji Mart data, lottie-web, fflate and the other installed frontend/backend
   dependencies retain the license files supplied in their packages.
+- The built-in sticker pack in `mail-vue/public/stickers/noto/` is a selection of
+  [Animated Noto Emoji](https://googlefonts.github.io/noto-emoji-animation/) by
+  Google, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The Lottie animations are unmodified apart from being minified and gzipped into
+  `.tgs` files; the sticker panel credits them with a link to the source.
 - Video compatibility uses the separate single-threaded FFmpeg WebAssembly core
   `@ffmpeg/core` 0.12.10 (GPL-2.0-or-later) and the JavaScript wrapper
   `@ffmpeg/ffmpeg` 0.12.15 (MIT), from

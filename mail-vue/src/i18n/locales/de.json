@@ -1001,5 +1001,18 @@
   "adminContent": "Inhaltsverwaltung",
   "adminOperations": "System und Statistiken",
   "adminClearInviteCodes": "Ungültige Codes löschen",
-  "adminNoMatchingApps": "Keine passenden Apps gefunden."
+  "adminNoMatchingApps": "Keine passenden Apps gefunden.",
+  "stickersDefaultPack": "Standard-Sticker",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Zuletzt verwendet",
+  "stickersAdd": "Sticker hinzufügen",
+  "emojiCatPeople": "Smileys & Personen",
+  "emojiCatNature": "Tiere & Natur",
+  "emojiCatFoods": "Essen & Trinken",
+  "emojiCatActivity": "Aktivitäten",
+  "emojiCatPlaces": "Reisen & Orte",
+  "emojiCatObjects": "Objekte",
+  "emojiCatSymbols": "Symbole",
+  "emojiCatFlags": "Flaggen",
+  "emojiSearch": "Emoji suchen"
 }

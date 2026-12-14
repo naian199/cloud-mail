@@ -1001,5 +1001,18 @@
   "adminContent": "Керування вмістом",
   "adminOperations": "Система та статистика",
   "adminClearInviteCodes": "Видалити недійсні коди",
-  "adminNoMatchingApps": "Відповідних застосунків не знайдено."
+  "adminNoMatchingApps": "Відповідних застосунків не знайдено.",
+  "stickersDefaultPack": "Стандартні стікери",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Нещодавні",
+  "stickersAdd": "Додати стікери",
+  "emojiCatPeople": "Смайлики й люди",
+  "emojiCatNature": "Тварини й природа",
+  "emojiCatFoods": "Їжа й напої",
+  "emojiCatActivity": "Активності",
+  "emojiCatPlaces": "Подорожі й місця",
+  "emojiCatObjects": "Предмети",
+  "emojiCatSymbols": "Символи",
+  "emojiCatFlags": "Прапори",
+  "emojiSearch": "Пошук емодзі"
 }

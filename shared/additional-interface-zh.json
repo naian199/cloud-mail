@@ -288,5 +288,18 @@
   "navigationMessages": "消息",
   "navigationAccountMenu": "账户与偏好设置",
   "navigationLightMode": "切换浅色模式",
-  "navigationDarkMode": "切换深色模式"
+  "navigationDarkMode": "切换深色模式",
+  "stickersDefaultPack": "默认表情",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "最近使用",
+  "stickersAdd": "添加表情包",
+  "emojiCatPeople": "表情与人物",
+  "emojiCatNature": "动物与自然",
+  "emojiCatFoods": "食物与饮料",
+  "emojiCatActivity": "活动",
+  "emojiCatPlaces": "旅行与地点",
+  "emojiCatObjects": "物品",
+  "emojiCatSymbols": "符号",
+  "emojiCatFlags": "旗帜",
+  "emojiSearch": "搜索表情"
 }

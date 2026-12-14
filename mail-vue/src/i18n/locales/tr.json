@@ -1001,5 +1001,18 @@
   "adminContent": "İçerik yönetimi",
   "adminOperations": "Sistem ve istatistikler",
   "adminClearInviteCodes": "Geçersiz kodları temizle",
-  "adminNoMatchingApps": "Eşleşen uygulama bulunamadı."
+  "adminNoMatchingApps": "Eşleşen uygulama bulunamadı.",
+  "stickersDefaultPack": "Varsayılan çıkartmalar",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "Son kullanılanlar",
+  "stickersAdd": "Çıkartma ekle",
+  "emojiCatPeople": "İfadeler ve insanlar",
+  "emojiCatNature": "Hayvanlar ve doğa",
+  "emojiCatFoods": "Yiyecek ve içecek",
+  "emojiCatActivity": "Etkinlikler",
+  "emojiCatPlaces": "Seyahat ve yerler",
+  "emojiCatObjects": "Nesneler",
+  "emojiCatSymbols": "Semboller",
+  "emojiCatFlags": "Bayraklar",
+  "emojiSearch": "Emoji ara"
 }

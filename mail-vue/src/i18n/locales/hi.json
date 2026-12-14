@@ -1001,5 +1001,18 @@
   "adminContent": "सामग्री प्रबंधन",
   "adminOperations": "सिस्टम और विश्लेषण",
   "adminClearInviteCodes": "अमान्य कोड हटाएँ",
-  "adminNoMatchingApps": "कोई मिलता-जुलता ऐप नहीं मिला।"
+  "adminNoMatchingApps": "कोई मिलता-जुलता ऐप नहीं मिला।",
+  "stickersDefaultPack": "डिफ़ॉल्ट स्टिकर",
+  "stickersNotoCredit": "Noto Animated Emoji · CC BY 4.0",
+  "stickersRecent": "हाल ही में इस्तेमाल किए गए",
+  "stickersAdd": "स्टिकर जोड़ें",
+  "emojiCatPeople": "स्माइली और लोग",
+  "emojiCatNature": "जानवर और प्रकृति",
+  "emojiCatFoods": "खाना और पेय",
+  "emojiCatActivity": "गतिविधियाँ",
+  "emojiCatPlaces": "यात्रा और स्थान",
+  "emojiCatObjects": "वस्तुएँ",
+  "emojiCatSymbols": "प्रतीक",
+  "emojiCatFlags": "झंडे",
+  "emojiSearch": "इमोजी खोजें"
 }
