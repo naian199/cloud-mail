@@ -6,15 +6,14 @@
         <strong>{{ user.user.profile?.displayName || user.user.name }}</strong>
         <span>{{ user.user.email }}</span>
         <el-tag size="small">{{ user.user.role?.name }}</el-tag>
+        <dl class="me-quota">
+          <div><dt>{{ t('sendCount') }}</dt><dd>{{ quota.send }}</dd></div>
+          <div><dt>{{ t('accountCount') }}</dt><dd>{{ quota.addresses }}</dd></div>
+        </dl>
       </div>
     </header>
 
     <section class="me-group">
-      <RouterLink class="me-row me-mail" to="/inbox" data-me="mail">
-        <Icon icon="cloud-mail:external-mail" width="21" /><span>{{ t('navMail') }}</span>
-        <span v-if="unread.mail" class="me-badge">{{ badge(unread.mail, n) }}</span>
-        <Icon class="me-chevron" icon="cloud-mail:chevron" width="18" />
-      </RouterLink>
       <RouterLink class="me-row" to="/settings"><Icon icon="cloud-mail:settings" width="21" /><span>{{ t('settings') }}</span><Icon class="me-chevron" icon="cloud-mail:chevron" width="18" /></RouterLink>
     </section>
 
@@ -23,7 +22,8 @@
       <RouterLink class="me-row" to="/apps/publish" data-me="publish"><Icon icon="cloud-mail:upload" width="21" /><span>{{ t('appPublishTitle') }}</span><Icon class="me-chevron" icon="cloud-mail:chevron" width="18" /></RouterLink>
     </section>
 
-    <section v-if="canOpenAdmin(user.user.permKeys)" class="me-group">
+    <!-- Desktop reaches the admin workspace from the rail; the phone tab bar has no such entry. -->
+    <section v-if="phone && canOpenAdmin(user.user.permKeys)" class="me-group">
       <RouterLink class="me-row" :to="{ name: 'admin' }" data-me="admin">
         <Icon icon="cloud-mail:shield" width="21" aria-hidden="true" />
         <span>{{ t('adminWorkspace') }}</span>
@@ -40,7 +40,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { Icon } from '@iconify/vue';
 import { useI18n } from 'vue-i18n';
@@ -51,14 +51,16 @@ import { useUiStore } from '@/store/ui';
 import { hasPerm } from '@/perm/perm.js';
 import { canOpenAdmin } from '@/perm/admin-pages.mjs';
 import { logout } from '@/request/login.js';
-import { useSiteNav, badge } from '@/composables/use-site-nav';
+import { useBreakpoint } from '@/composables/use-breakpoint.js';
+import { useAccountQuota } from '@/composables/use-account-quota';
 
 defineOptions({ name: 'me' });
-const { t, n } = useI18n();
+const { t } = useI18n();
 const user = useUserStore();
 const ui = useUiStore();
 const router = useRouter();
-const { unread } = useSiteNav();
+const { isPhone: phone } = useBreakpoint();
+const quota = reactive(useAccountQuota());
 const canPublish = computed(() => hasPerm('app:publish'));
 
 function toggleDark() {
@@ -90,7 +92,9 @@ async function leave() {
 .me-row:focus-visible { outline:2px solid var(--el-color-primary); outline-offset:-2px; }
 .me-row > span { flex:1; min-width:0; }
 .me-chevron { color:var(--el-text-color-placeholder); }
-.me-badge { flex:none !important; min-width:20px; height:20px; padding:0 6px; box-sizing:border-box; border-radius:10px; background:#ef4444; color:#fff; font-size:11px; line-height:20px; text-align:center; font-weight:600; }
+.me-quota { display:flex; flex-wrap:wrap; gap:4px 14px; margin:4px 0 0; font-size:12px; color:var(--el-text-color-secondary); }
+.me-quota div { display:flex; gap:4px; }
+.me-quota dd { margin:0; color:var(--el-text-color-regular); }
 .me-language :deep(.el-select) { flex:1; }
 .me-logout { color:var(--el-color-danger); }
 </style>

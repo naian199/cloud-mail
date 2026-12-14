@@ -3,9 +3,10 @@
     <Rail v-if="!phone" />
     <el-container class="main-container">
       <el-main>
-        <el-header v-if="!chatRoute && !ownHeader && !adminSection"><Header :toolbar="!phone" /></el-header>
+        <el-header v-if="pageHeader"><Header :toolbar="!phone" /></el-header>
         <AdminNav v-if="adminSection" :phone="phone" />
-        <MailTabs v-if="mailSection && !(phone && route.name === 'content')" />
+        <!-- The mail tabs already name the open list, so mail pages carry no separate title bar. -->
+        <MailTabs v-if="mailTabs"><Header v-if="!phone" :title="false" /></MailTabs>
         <Main />
       </el-main>
       <Tabbar v-if="showTabbar" />
@@ -40,6 +41,8 @@ const mailSection = computed(() => sectionOf(route.name) === 'mail');
 const adminSection = computed(() => isAdminRoute(route.name));
 // Pages that draw their own title bar.
 const ownHeader = computed(() => ['apps', 'app-detail', 'app-publish', 'me'].includes(route.name));
+const mailTabs = computed(() => mailSection.value && !(phone.value && route.name === 'content'));
+const pageHeader = computed(() => !chatRoute.value && !ownHeader.value && !adminSection.value && !mailTabs.value);
 const {collapsed:sidebarCollapsed,compact:compactSidebar}=useConversationSidebar();
 const conversationWidth = computed(() => sidebarCollapsed.value ? 64 : Math.min(420, Math.max(260, Number(uiStore.conversationWidth) || 300)));
 uiStore.asideShow = false;

@@ -1,10 +1,8 @@
 <template>
   <div class="admin-home">
     <div class="admin-content">
-      <header class="admin-intro">
-        <span class="intro-icon"><Icon icon="cloud-mail:shield" width="25" aria-hidden="true" /></span>
-        <h1>{{ t('adminWorkspace') }}</h1>
-      </header>
+      <!-- The admin bar above already names this page; the heading is kept for assistive technology. -->
+      <h1 class="visually-hidden">{{ t('adminWorkspace') }}</h1>
 
       <section v-if="canAnalyze" class="overview" :aria-label="t('analytics')" :aria-busy="loading">
         <div class="overview-heading">
@@ -23,7 +21,9 @@
         </dl>
       </section>
 
-      <div class="admin-groups">
+      <!-- On desktop the admin bar lists every page, so the module list is only needed on phones
+           (where that bar is a menu) or when there is no overview to show instead. -->
+      <div v-if="phone || !canAnalyze" class="admin-groups">
         <section v-for="group in groups" :key="group.id" class="admin-group" :aria-labelledby="'admin-group-' + group.id">
           <h2 :id="'admin-group-' + group.id">{{ t(group.label) }}</h2>
           <RouterLink v-for="page in group.pages" :key="page.name" :to="{ name: page.name }" class="admin-module">
@@ -46,8 +46,10 @@ import { hasPerm } from '@/perm/perm.js';
 import { adminSections } from '@/perm/admin-pages.mjs';
 import { analysisEcharts } from '@/request/analysis.js';
 import ListState from '@/components/list-state.vue';
+import { useBreakpoint } from '@/composables/use-breakpoint.js';
 
 const { t, n } = useI18n();
+const { isPhone: phone } = useBreakpoint();
 const canAnalyze = computed(() => hasPerm('analysis:query'));
 const groups = computed(() => adminSections.map(group => ({
   ...group, pages: group.pages.filter(page => hasPerm(page.permission))
@@ -92,10 +94,8 @@ watch(canAnalyze, allowed => {
 <style scoped>
 .admin-home { overflow: auto; min-height: 0; background: var(--el-bg-color-page); }
 .admin-content { max-width: 1240px; margin-inline: auto; padding: clamp(16px, 3vw, 42px); }
-.admin-intro { display: flex; align-items: center; gap: 13px; margin-block-end: 26px; }
-.admin-intro h1 { margin: 0; color: var(--el-text-color-primary); font-size: clamp(24px, 4vw, 34px); line-height: 1.2; letter-spacing: -.025em; }
-.intro-icon, .module-icon { display: grid; place-items: center; flex: none; border-radius: 10px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
-.intro-icon { width: 49px; height: 49px; border: 1px solid var(--el-color-primary-light-8); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.module-icon { display: grid; place-items: center; flex: none; border-radius: 10px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
 .overview { margin-block-end: 28px; }
 .overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 9px; }
 .overview h2, .admin-group h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--el-text-color-primary); }
