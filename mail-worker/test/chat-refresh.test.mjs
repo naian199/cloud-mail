@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectSnapshot, messageRows } from '../../mail-vue/src/utils/chat-refresh.mjs';
+import { collectSnapshot, messageRows, reuseRows } from '../../mail-vue/src/utils/chat-refresh.mjs';
 
 const row = id => ({ emailId: id, createTime: '2026-10-26 01:00:00', type: 0, messageId: `<${id}>` });
 
@@ -38,4 +38,18 @@ test('message normalization retains keyed identities and refreshed metadata', ()
   const updated = { ...row(2), read: true };
   assert.deepEqual(messageRows([row(2),row(1),updated]).map(item=>item.emailId), [1,2]);
   assert.equal(messageRows([row(2),updated])[0], updated);
+});
+
+test('an unchanged refresh keeps the rendered rows and array', () => {
+  const previous = [row(1), row(2)];
+  const same = reuseRows([row(1), row(2)], previous);
+  assert.equal(same, previous);
+  const changed = reuseRows([row(1), { ...row(2), status: 2 }, row(3)], previous);
+  assert.notEqual(changed, previous);
+  assert.equal(changed[0], previous[0], 'an unchanged row keeps its object');
+  assert.notEqual(changed[1], previous[1]);
+  assert.equal(changed[2].emailId, 3);
+  const removed = reuseRows([row(2)], previous);
+  assert.deepEqual(removed.map(item => item.emailId), [2]);
+  assert.equal(removed[0], previous[1]);
 });

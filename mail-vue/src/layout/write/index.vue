@@ -44,7 +44,7 @@
           </template>
         </el-input-tag>
         <el-input v-model="form.subject" :placeholder="t('subject')" />
-        <tinyEditor :def-value="defValue" ref="editor" @change="change" @focus="focusChange" />
+        <tinyEditor :def-value="defValue" :active="editorActive" ref="editor" @change="change" @focus="focusChange" @ready="editorReady" />
         <div class="button-item">
           <div class="att-add" @click="chooseFile">
             <Icon icon="iconamoon:attachment-fill" width="24" height="24"/>
@@ -94,7 +94,7 @@
 </template>
 <script setup>
 import tinyEditor from '@/components/tiny-editor/index.vue'
-import {h, nextTick, onMounted, onUnmounted, reactive, ref, toRaw, computed} from "vue";
+import {h, nextTick, onMounted, onUnmounted, reactive, ref, toRaw, computed, watch} from "vue";
 import {Icon} from "@iconify/vue";
 import {useUserStore} from "@/store/user.js";
 import {emailSend} from "@/request/email.js";
@@ -131,6 +131,18 @@ const accountStore = useAccountStore()
 const editor = ref({})
 const userStore = useUserStore();
 const show = ref(false);
+// The rich-text editor is fetched on the first compose, not on every page load.
+const editorActive = ref(false);
+let editorStarted = false, captureOnReady = false;
+watch(show, value => { if (value) editorActive.value = true; });
+function editorReady() {
+  editorStarted = true;
+  // A reply or forward opened before the editor existed compares against the editor's own HTML.
+  if (captureOnReady) {
+    captureOnReady = false;
+    backReply.content = editor.value.getContent();
+  }
+}
 const percent = ref(0)
 let percentMessage = null
 let sending = false
@@ -451,6 +463,7 @@ function openForward(email) {
 
     nextTick(() => {
       backReply.content = editor.value.getContent()
+      captureOnReady = !editorStarted
       backReply.subject = form.subject
       backReply.receiveEmail = form.receiveEmail
       backReply.sendType = form.sendType
@@ -492,6 +505,7 @@ function openReply(email) {
 
     nextTick(() => {
       backReply.content = editor.value.getContent()
+      captureOnReady = !editorStarted
       backReply.subject = form.subject
       backReply.receiveEmail = form.receiveEmail
       backReply.sendType = form.sendType
@@ -536,6 +550,16 @@ const handleKeyDown = (event) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown);
+  // Warm the HTTP cache for the editor once the app is idle, without running it.
+  const idle = window.requestIdleCallback || (callback => setTimeout(callback, 1));
+  setTimeout(() => idle(() => {
+    if (window.tinymce || document.querySelector('link[data-editor-prefetch]')) return;
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = '/tinymce/tinymce.min.js';
+    link.dataset.editorPrefetch = '';
+    document.head.appendChild(link);
+  }), 5000);
 });
 
 onUnmounted(() => {
