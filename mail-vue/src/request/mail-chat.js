@@ -25,7 +25,7 @@ export async function mailAttachment(id, { signal } = {}) {
 export const mailLive = (params) => http.get('/mail-chat/live', { params, noMsg: true });
 export const mailPresence = (data) => http.put('/mail-chat/presence', data, { noMsg: true });
 export const mailRemoveBoth = (data) => http.post('/mail-chat/delete', data);
-export const mailOpen = (data) => http.post('/mail-chat/open', data);
+export const mailOpen = (data, config) => http.post('/mail-chat/open', data, config);
 export const mailInstant = (data) => http.post('/mail-chat/instant', data, { timeout: 60000 });
 
 export const mailExplore = (params) => http.get('/mail-chat/explore', { params });

@@ -31,7 +31,7 @@
         <p v-if="!loading && !error && !resultCount && !actions.length && !isEmail" class="omni-hint" role="status">{{ t('omniNoResults') }}</p>
       </template>
       <h3 v-if="actions.length || isEmail">{{ t('omniActions') }}</h3>
-      <button v-if="isEmail" type="button" class="omni-row" @click="action('mail',query)"><Icon icon="cloud-mail:chat" width="24" /><span><strong>{{ t('mailChatOpenChat') }}</strong><small>{{ query }}</small></span></button>
+      <button v-if="isEmail" type="button" class="omni-row" @click="startChat(query)"><Icon icon="cloud-mail:chat" width="24" /><span><strong>{{ t('mailChatOpenChat') }}</strong><small>{{ query }}</small></span></button>
       <button v-for="item in actions" :key="item.id" type="button" class="omni-row" @click="action(item.id)"><Icon :icon="item.icon" width="24" /><span>{{ t(item.label) }}</span></button>
     </section>
   </div>
@@ -41,6 +41,7 @@ import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { useRouter, useRoute } from 'vue-router';
 import { Icon } from '@iconify/vue';
+import { ElMessage } from 'element-plus';
 import { useAccountStore } from '@/store/account';
 import { useUserStore } from '@/store/user';
 import { universalSearch, mailOpen } from '@/request/mail-chat';
@@ -90,6 +91,9 @@ async function load(section='all') {
 }
 watch([query,account,active],()=>{clearTimeout(timer);clearTimeout(indexTimer);controller?.abort();sequence++;loading.value=false;error.value=false;data.value=empty();if(active.value&&query.value){loading.value=true;timer=setTimeout(()=>load(),300);}});
 async function openMail(item,message){const a=account.value;close();await router.push({path:item.category==='external'?'/external-mail':'/mail-chat',query:{accountId:a,conversation:item.key,...(message?{message}: {})}});}
+// "Open chat" on a typed address opens the in-site conversation directly. Only an address that is
+// not a registered mailbox here falls back to the new-mail dialog, since that needs a first email.
+async function startChat(email){const a=account.value;try{const item=await mailOpen({accountId:a,email},{noMsg:true});if(!disposed&&a===account.value)openMail({...item,category:'internal'});}catch(reason){if(disposed)return;if(reason?.code===404)action('mail',email);else ElMessage({message:reason?.message||t('omniError'),type:'error',plain:true});}}
 async function openFriend(person){try{const a=account.value,item=await mailOpen({accountId:a,email:person.email});if(!disposed&&a===account.value)openMail({...item,category:'internal'});}catch{}}
 function openRoom(item,message){close();router.push({path:'/rooms',query:{kind:item.kind,room:item.roomId||item.id,...(message?{message}:{})}});}
 async function add(person){if(adding.value)return;adding.value=person.username;try{await requestFriendByUsername(person.username);person.requested=true;}catch{}finally{adding.value='';}}
