@@ -265,10 +265,12 @@
             </div>
           </article>
         </template>
+        <OutboxList v-if="!historyAnchor" :items="queued" @retry="id => outbox.retry(draftKey, id)" @edit="editQueued" />
       </div>
-      <el-button v-if="!atBottom || historyAnchor" class="latest" round @click="bottom">{{
-        t('chatNewest')
+      <el-button v-if="!atBottom || historyAnchor" class="latest" :type="newCount ? 'primary' : ''" round @click="bottom">{{
+        newCount ? t('chatNewCount', { count: newCount }) : t('chatNewest')
       }}</el-button>
+      <p v-if="offline" class="thread-offline" role="status">{{ t('chatOffline') }}</p>
       <div v-if="selecting" class="selection-toolbar" role="toolbar" :aria-label="t('chatSelectMessages')">
         <el-button text :disabled="selectionBusy" @click="endSelection">{{ t('cancel') }}</el-button>
         <strong role="status">{{ t('chatSelectedCount', { count: selectedMessages.length }) }}</strong>
@@ -515,6 +517,9 @@ import {
 } from '@/request/mail-chat';
 import { useMailLive } from '@/composables/use-mail-live';
 import { useMailSync } from '@/composables/use-mail-sync';
+import { useOutbox } from '@/composables/use-outbox';
+import { useThreadStatus } from '@/composables/use-thread-status';
+import OutboxList from '@/components/outbox-list.vue';
 import { formatBytes } from '@/utils/file-utils';
 import { mailDate, showChatTime, chatTimeLabel, conversationSubject } from '@/utils/mail-chat-display';
 
@@ -880,6 +885,17 @@ watch(messages, (rows) => {
 const pendingRequests = new Map();
 const readThrough = new Map();
 const { connected } = useMailSync(sync);
+const outbox = useOutbox();
+// A sent message leaves the queue view as soon as the thread itself shows it.
+const queued = computed(() => outbox.items(draftKey.value).filter((item) => !messages.value.some((m) => m.emailId === item.sentId)));
+const { newCount, offline } = useThreadStatus({
+  thread: () => draftKey.value,
+  lastId: () => messages.value[messages.value.length - 1]?.emailId,
+  atBottom,
+  incomingSince: (seen) => messages.value.filter((m) => m.type !== 1 && m.emailId > seen).length,
+  connected
+});
+const recovered = new Map();
 useResizeObserver(scroll, () => {
   if (scroll.value && atBottom.value && !historyAnchor.value && !messageLoading.value) scroll.value.scrollTop = scroll.value.scrollHeight;
 });
@@ -1470,45 +1486,77 @@ async function send(sticker) {
   const text = only ? '' : drafts[current] || '';
   const attachments = only ? [only] : files[current] || [];
   const largeAttIds = only ? [] : large.readyIds(current);
-  sending.value = true;
+  const instant = !!(live.value.internal || selected.value?.internal || messages.value.some(message => message.internal));
   const intent = JSON.stringify({
     text,
     attachments,
     largeAttIds,
     replyAll: replyAll.value,
     quoteId: quoteTarget.value?.emailId || null,
-    instant: !!(live.value.internal || selected.value?.internal || messages.value.some(message => message.internal))
+    instant
   });
-  try {
-    const result = await deliver(
-      {
-        accountId: a,
-        instant: !!(live.value.internal || selected.value?.internal || messages.value.some(message => message.internal)),
-        replyId: m.emailId,
-        quote: !!quoteTarget.value,
-        recipients,
-        subject: /^re:/i.test(m.subject || '')
-          ? m.subject
-          : `Re: ${m.subject || t('mailChatDefaultSubject')}`,
-        text,
-        attachments,
-        ...(largeAttIds.length ? { largeAttIds } : {})
-      },
-      only ? current + ':sticker' : current,
-      intent
-    );
-    if (!only) {
+  const payload = {
+    accountId: a,
+    instant,
+    replyId: m.emailId,
+    quote: !!quoteTarget.value,
+    recipients,
+    subject: /^re:/i.test(m.subject || '')
+      ? m.subject
+      : `Re: ${m.subject || t('mailChatDefaultSubject')}`,
+    text,
+    attachments,
+    ...(largeAttIds.length ? { largeAttIds } : {})
+  };
+  const key = selected.value?.key, quoted = quoteTarget.value;
+  const shown = (result) => showSent(a, result, key === selected.value?.key ? version : selectionVersion);
+  // Large files stay in the composer until the server has taken them.
+  if (largeAttIds.length) {
+    sending.value = true;
+    try {
+      const result = await deliver(payload, current, intent);
       if (drafts[current] === text) drafts[current] = '';
       files[current] = [];
       large.clear(current);
+      if (version === selectionVersion) quoteTarget.value = null;
+      stopTyping();
+      await showSent(a, result, selectionVersion);
+    } catch {
+    } finally {
+      sending.value = false;
     }
-    if (version === selectionVersion) quoteTarget.value = null;
-    stickerPicker.value?.close();
-    stopTyping();
-    await showSent(a, result, selectionVersion);
-  } catch {
-  } finally {
-    sending.value = false;
+    return;
+  }
+  // Taking a failed message back and sending it unchanged must not create a second copy.
+  const previous = recovered.get(current + intent);
+  recovered.delete(current + intent);
+  const request = previous || { ...payload, clientId: randomUUID() };
+  if (!only) {
+    drafts[current] = '';
+    files[current] = [];
+  }
+  quoteTarget.value = null;
+  stickerPicker.value?.close();
+  stopTyping();
+  outbox.add(current, {
+    text,
+    names: attachments.map((file) => file.filename),
+    attachments: only ? [] : attachments,
+    quoted,
+    recover: () => recovered.set(current + intent, request),
+    send: () => (request.instant ? mailInstant : mailSend)(request),
+    done: shown
+  });
+  if (!historyAnchor.value) await bottom();
+}
+function editQueued(id) {
+  const current = draftKey.value, item = outbox.take(current, id);
+  if (!item) return;
+  item.recover();
+  if (item.quoted) quoteTarget.value = item.quoted;
+  if (item.attachments.length || item.text) {
+    drafts[current] = [drafts[current], item.text].filter(Boolean).join('\n');
+    if (item.attachments.length) files[current] = [...item.attachments, ...(files[current] || [])];
   }
 }
 async function sendNew() {
@@ -2118,6 +2166,7 @@ pre {
   align-items: center;
   justify-content: center;
 }
+.thread-offline { margin: 0; padding: 4px 12px; text-align: center; font-size: 12px; color: var(--el-text-color-secondary); }
 .latest {
   position: absolute;
   right: 16px;

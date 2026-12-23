@@ -81,8 +81,45 @@ test('sending posts the draft and files; a failed send keeps them', async ({ pag
   await expect.poll(() => payload).not.toBeNull();
   expect(payload).toMatchObject({ recipients: ['palmer@example.com'], text: 'E2E message' });
   expect(payload.attachments.map(a => a.filename)).toEqual(['report.txt']);
+  // The failed message stays in the thread and can be taken back into the composer.
+  await expect(page.locator('.outbox-message.failed')).toContainText('E2E message');
+  await expect(page.locator('.composer textarea')).toHaveValue('');
+  await page.locator('.outbox-message button:has-text("Edit")').click();
   await expect(page.locator('.composer textarea')).toHaveValue('E2E message');
   await expect(page.locator('.composer .chosen-file')).toHaveCount(1);
+  const first = payload.clientId;
+  await page.locator('.composer button[type=submit]').click();
+  await expect(page.locator('.outbox-message.failed')).toHaveCount(1);
+  // Unchanged, it keeps its request ID so the server cannot store it twice.
+  expect(payload.clientId).toBe(first);
+});
+
+test('messages appear at once, go out in order and can be retried', async ({ page }) => {
+  await openThread(page);
+  const sent = [];
+  let release, fail = true;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route(/\/mail-chat\/(send|instant)/, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await gate;
+    if (fail) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 500, message: 'blocked in test' }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 200, data: { emailId: 0, conversationKey: 'none' } }) });
+  });
+  const input = page.locator('.composer textarea');
+  for (const text of ['first fast', 'second fast']) {
+    await input.fill(text);
+    await page.locator('.composer button[type=submit]').click();
+    await expect(input).toHaveValue('');
+  }
+  await expect(page.locator('.outbox-message')).toContainText(['first fast', 'second fast']);
+  expect(sent.map((p) => p.text)).toEqual(['first fast']);
+  release();
+  await expect(page.locator('.outbox-message.failed')).toContainText('first fast');
+  await expect(page.locator('.outbox-message').nth(1)).toContainText('Waiting to send');
+  fail = false;
+  await page.locator('.outbox-message button:has-text("Retry")').click();
+  await expect.poll(() => sent.map((p) => p.text)).toEqual(['first fast', 'first fast', 'second fast']);
+  expect(sent[1].clientId).toBe(sent[0].clientId);
 });
 
 test('contacts drawer opens from ?contacts=1', async ({ page }) => {
@@ -132,8 +169,11 @@ test('stickers: a sticker from the chat can be added to favourites, and the libr
   await expect(picker.locator('.sticker-hint')).toBeVisible();
   await picker.locator('[data-source="@noto"]').click();
   const before = await page.locator('.bubble .sticker-media').count();
+  // The library is saved shortly after the pick; reloading before that would lose "recent".
+  const saved = page.waitForResponse(r => r.url().includes('/stickers/library') && r.request().method() === 'PUT');
   await picker.locator('.sticker-grid button').nth(3).click();
   await expect(page.locator('.bubble .sticker-media')).toHaveCount(before + 1);
+  await saved;
 
   // Right-click the sticker that was just sent: "Add to stickers".
   const bubble = page.locator('.bubble:has(.sticker-media)').last();

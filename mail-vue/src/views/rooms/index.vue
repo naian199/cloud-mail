@@ -37,7 +37,7 @@
         </div>
         <div ref="scroll" class="room-messages" @scroll="onScroll">
           <el-button v-if="hasOlder" text :loading="olderLoading" @click="older">{{ t('chatOlder') }}</el-button>
-          <el-empty v-if="!messageLoading && !messages.length" :description="t('chatStartConversation')" :image-size="60" />
+          <el-empty v-if="!messageLoading && !messages.length && !queued.length" :description="t('chatStartConversation')" :image-size="60" />
           <template v-for="(message,index) in messages" :key="message.id">
           <p v-if="!index || roomDate(message.createdAt) !== roomDate(messages[index - 1].createdAt)" class="room-date">{{ roomDate(message.createdAt) }}</p>
           <article class="room-message" :class="{ mine: message.senderId === userId, 'room-search-match': messageSearch.trim() && matches.includes(message), 'room-search-current': messageSearch.trim() && matches[resultIndex]?.id === message.id }" :data-message-id="message.id">
@@ -45,13 +45,15 @@
             <div class="room-bubble"><small>{{ senderName(message.senderId) }}<OfficialBadge :profile="senders[message.senderId]" /></small><AudioAttachment v-if="message.voice" :file="message.voice" :load="options=>roomVoice(message.roomId,message.id,options)" :source="{roomId:message.roomId,messageId:message.id}" /><p v-if="message.body"><LinkifiedText :text="message.body" /></p><LinkPreview v-for="url in chatLinks(message.body).slice(0,1)" :key="url" :url="url" :source="{roomId:message.roomId,messageId:message.id}" @resize="atBottom && !historyTarget && bottom()" /><MessageTranslation :text="message.body" :incoming="message.senderId !== userId" chat-style :translate-remote="(target, signal) => translateRoomMessage(message.roomId, message.id, target, signal)" /><time>{{ time(message.createdAt) }}</time></div>
           </article>
           </template>
+          <OutboxList v-if="!historyTarget" :items="queued" @retry="id => outbox.retry(activeId, id)" @edit="editQueued" />
         </div>
-        <el-button v-if="!atBottom || historyTarget" class="room-newest" round @click="bottom">{{ t('chatNewest') }}</el-button>
+        <el-button v-if="!atBottom || historyTarget" class="room-newest" :type="newCount ? 'primary' : ''" round @click="bottom">{{ newCount ? t('chatNewCount', { count: newCount }) : t('chatNewest') }}</el-button>
+        <p v-if="offline" class="room-offline" role="status">{{ t('chatOffline') }}</p>
         <div v-if="canPost && voiceDrafts[active.id]" class="room-voice-draft">{{ t('voiceMessage') }} · {{ voiceDrafts[active.id].filename }} <el-button text @click="delete voiceDrafts[active.id]">{{ t('cancel') }}</el-button></div>
         <form v-if="canPost" class="room-composer" @submit.prevent="send">
-          <VoiceTools :context="active.id" :disabled="sending || messageLoading" @text="insertVoice" @attachment="attachVoice" />
+          <VoiceTools :context="active.id" :disabled="messageLoading" @text="insertVoice" @attachment="attachVoice" />
           <el-input v-model="drafts[active.id]" type="textarea" :autosize="{minRows:1,maxRows:4}" resize="none" maxlength="20000" :placeholder="t('mailChatCompactInput')" :aria-label="t('mailChatInput')" :title="t(compactRoom && touchKeyboard ? 'mobileEnterHint' : 'chatEnterHint')" @keydown="composerKey" />
-          <el-button type="primary" native-type="submit" :loading="sending" :disabled="(!drafts[active.id]?.trim() && !voiceDrafts[active.id]) || messageLoading" :aria-label="t('chatSend')"><Icon icon="cloud-mail:send" width="20" /></el-button>
+          <el-button type="primary" native-type="submit" :disabled="(!drafts[active.id]?.trim() && !voiceDrafts[active.id]) || messageLoading" :aria-label="t('chatSend')"><Icon icon="cloud-mail:send" width="20" /></el-button>
         </form>
         <p v-else class="room-readonly">{{ t('roomChannelReadOnly') }}</p>
       </template>
@@ -100,6 +102,9 @@ import { ElMessageBox } from 'element-plus';
 import { useUserStore } from '@/store/user';
 import { useUiStore } from '@/store/ui';
 import { useMailSync } from '@/composables/use-mail-sync';
+import { useOutbox } from '@/composables/use-outbox';
+import { useThreadStatus } from '@/composables/use-thread-status';
+import OutboxList from '@/components/outbox-list.vue';
 import { translationStatus } from '@/composables/use-auto-translation';
 import { randomUUID } from '@/utils/uuid';
 import UserAvatar from '@/components/user-avatar.vue';
@@ -122,7 +127,7 @@ const active=computed(()=>rooms.value.find(room=>room.id===activeId.value));
 const canManage=computed(()=>active.value?.status==='joined' && ['owner','admin'].includes(active.value.role));
 const canPost=computed(()=>active.value?.status==='joined' && (active.value.kind==='group' || canManage.value));
 const filter=computed(()=>['group','channel'].includes(route.query.kind)?route.query.kind:active.value?.kind||'group');
-const historyTarget=ref(null), universalActive=ref(false), universalSearch=ref(null), search=ref(''), loading=ref(true), listLoaded=ref(false), listError=ref(''), listRetrying=ref(false), messageLoading=ref(false), hasOlder=ref(false), olderLoading=ref(false), sending=ref(false), atBottom=ref(true), scroll=ref(null);
+const historyTarget=ref(null), universalActive=ref(false), universalSearch=ref(null), search=ref(''), loading=ref(true), listLoaded=ref(false), listError=ref(''), listRetrying=ref(false), messageLoading=ref(false), hasOlder=ref(false), olderLoading=ref(false), atBottom=ref(true), scroll=ref(null);
 const filtered=computed(()=>rooms.value.filter(room=>room.kind===filter.value&&room.name.toLowerCase().includes(search.value.toLowerCase())));
 const newOpen=ref(false), creating=ref(false), newRoom=reactive({kind:'group',name:''});
 const roomSearchOpen=ref(false), messageSearch=ref(''), resultIndex=ref(0), memberSearch=ref('');
@@ -140,7 +145,7 @@ watch(()=>route.query.create,value=>{
 },{immediate:true});
 const membersOpen=ref(false), members=ref([]), editName=ref(''), inviteName=ref(''), acting=ref(false);
 let stopped=false, version=0, busy=false, dirty=false;
-const pending=new Map();
+const recovered=new Map();
 const readProgress=new Map();
 watch(active,value=>{ui.mobileChatFocused=!!value;},{immediate:true});
 function senderName(id) { return senders[id]?.displayName || senders[id]?.username || `${t('roomMember')} ${id}`; }
@@ -211,7 +216,12 @@ function roomEscape(event){
   if(roomSearchOpen.value){roomSearchOpen.value=false;consume();return;}
   if(activeId.value){choose(null);consume();}
 }
-useMailSync(refresh);onMounted(()=>{document.addEventListener('keydown',roomEscape);refresh();});
+const {connected}=useMailSync(refresh);
+const outbox=useOutbox();
+const queued=computed(()=>outbox.items(activeId.value).filter(item=>!messages.value.some(message=>message.id===item.sentId)));
+const {newCount,offline}=useThreadStatus({thread:()=>activeId.value,lastId:()=>messages.value.at(-1)?.id,atBottom,
+  incomingSince:seen=>messages.value.filter(message=>message.senderId!==userId&&message.id>seen).length,connected});
+onMounted(()=>{document.addEventListener('keydown',roomEscape);refresh();});
 async function older() {
   if(olderLoading.value||!active.value||!messages.value.length)return;
   olderLoading.value=true;const id=activeId.value,mine=version,element=scroll.value,height=element.scrollHeight,top=element.scrollTop;
@@ -225,11 +235,19 @@ function composerKey(event){if(shouldSendOnEnter(event,compactRoom.value&&touchK
 function insertVoice(text){const id=activeId.value;if(!canPost.value||!id)return;const value=(drafts[id]||'')+text;if(value.length<=20000)drafts[id]=value;}
 async function muteRoom(){if(activeId.value)try{await mutePush(`room:${activeId.value}`,!pushSettings.value.muted?.[`room:${activeId.value}`]);}catch{ElMessage.error(t('pushError'));}}
 async function send() {
-  if(sending.value||!canPost.value)return;
-  const id=activeId.value,original=drafts[id]||'',body=original.trim(),voice=voiceDrafts[id];if(!body&&!voice)return;
-  let request=pending.get(id);if(!request||request.body!==body||request.voice!==voice){request={body,voice,clientId:randomUUID()};pending.set(id,request);}
-  sending.value=true;
-  try {await sendRoomMessage(id,body,request.clientId,voice);pending.delete(id);if(voiceDrafts[id]===voice)delete voiceDrafts[id];if(drafts[id]===original)drafts[id]='';if(activeId.value===id)atBottom.value=true;await refresh();}catch{}finally{sending.value=false;}
+  if(!canPost.value)return;
+  const id=activeId.value,body=(drafts[id]||'').trim(),voice=voiceDrafts[id];if(!body&&!voice)return;
+  // Taking a failed message back and sending it unchanged reuses its request ID.
+  const previous=recovered.get(id);recovered.delete(id);
+  const request=previous&&previous.body===body&&previous.voice===voice?previous:{body,voice,clientId:randomUUID()};
+  drafts[id]='';delete voiceDrafts[id];
+  outbox.add(id,{text:body,names:voice?[voice.filename]:[],voice,recover:()=>recovered.set(id,request),
+    send:()=>sendRoomMessage(id,body,request.clientId,voice),done:()=>refresh()});
+  atBottom.value=true;await nextTick();await bottom();
+}
+function editQueued(queuedId) {
+  const id=activeId.value,item=outbox.take(id,queuedId);if(!item)return;
+  item.recover();drafts[id]=[drafts[id],item.text].filter(Boolean).join('\n');if(item.voice)voiceDrafts[id]=item.voice;
 }
 async function create(){if(creating.value)return;creating.value=true;try{const room=await createRoom({...newRoom});newOpen.value=false;newRoom.name='';await refresh();await choose(room.id);}catch{}finally{creating.value=false;}}
 async function openMembers(){memberSearch.value='';if(!active.value)return;editName.value=active.value.name;members.value=[];membersOpen.value=true;const id=activeId.value;try{const data=await roomMembers(id);if(id===activeId.value&&!stopped)members.value=data;}catch{}}
@@ -275,6 +293,7 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 .room-composer{display:grid;grid-template-columns:34px minmax(0,1fr) 42px;align-items:end;gap:6px;border-top:1px solid var(--el-border-color);padding:6px 10px max(6px,env(safe-area-inset-bottom));background:var(--el-bg-color);flex-shrink:0;}
 .room-composer>.el-button:not(.voice-trigger){width:42px;height:40px;padding:0;margin:0;}
 .room-composer :deep(textarea){padding:9px 12px;line-height:22px;border-radius:14px;}
+.room-offline{margin:0;padding:4px 12px;text-align:center;font-size:12px;color:var(--el-text-color-secondary);}
 .room-newest{position:absolute;bottom:72px;right:16px;}
 .room-readonly{padding:12px;text-align:center;font-size:12px;background:var(--el-bg-color);margin:0;}
 .room-invitation,.empty-room{padding:20px;text-align:center;}
