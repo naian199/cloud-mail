@@ -1,4 +1,5 @@
 import PostalMime from 'postal-mime';
+import { readRawMail } from '../lib/read-raw-mail.mjs';
 import emailService from '../service/email-service';
 import accountService from '../service/account-service';
 import settingService from '../service/setting-service';
@@ -46,16 +47,7 @@ export async function email(message, env, ctx) {
 			return;
 		}
 
-		const reader = message.raw.getReader();
-		let content = '';
-
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			content += new TextDecoder().decode(value);
-		}
-
-		const email = await PostalMime.parse(content);
+		const email = await PostalMime.parse(await readRawMail(message.raw));
 
 
 		const blockFlag = checkBlock(blackSubject, blackContent, blackFrom, email);
