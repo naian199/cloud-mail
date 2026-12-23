@@ -110,7 +110,7 @@
           <template #dropdown><el-dropdown-menu><el-dropdown-item command="profile">{{ t('profileView') }}</el-dropdown-item><el-dropdown-item command="translate">{{ t('translateAuto') }}</el-dropdown-item><el-dropdown-item command="pin">{{ t('mailChatPin') }} {{ selected.pinned ? '★' : '☆' }}</el-dropdown-item></el-dropdown-menu></template>
         </el-dropdown>
       </header>
-      <div ref="scroll" class="messages" v-loading="messageLoading" @scroll="onScroll">
+      <div ref="scroll" class="messages" v-loading="messageLoading && !messages.length" @scroll="onScroll">
         <el-button v-if="hasOlder" class="load-more" text :loading="olderLoading" @click="older">{{
           t('chatOlder')
         }}</el-button>
@@ -466,7 +466,7 @@ import LargeUploadList from '@/components/large-upload-list.vue';
 import { useLargeAttachments } from '@/composables/use-large-attachments';
 import VideoAttachment from '@/components/video-attachment.vue';
 import MediaViewer from '@/components/media-viewer.vue';
-import { collectSnapshot, compareMessages, messageRows } from '@/utils/chat-refresh.mjs';
+import { collectSnapshot, compareMessages, messageRows, reuseRows } from '@/utils/chat-refresh.mjs';
 import { isVideoFile, isStickerFile } from '@/utils/video-files.mjs';
 import LinkifiedText from '@/components/linkified-text.vue';
 import LinkPreview from '@/components/link-preview.vue';
@@ -872,14 +872,11 @@ function mediaOnly(message) {
 function imageLoaded() {
   if (atBottom.value && !historyAnchor.value) bottom();
 }
-watch(
-  messages,
-  (rows) => {
-    for (const row of rows)
-      for (const image of row.images || []) if (image.attId) loadImage(image.attId);
-  },
-  { deep: true }
-);
+// Rows are replaced, never edited in place, so a shallow watch sees every new image.
+watch(messages, (rows) => {
+  for (const row of rows)
+    for (const image of row.images || []) if (image.attId) loadImage(image.attId);
+});
 const pendingRequests = new Map();
 const readThrough = new Map();
 const { connected } = useMailSync(sync);
@@ -928,7 +925,7 @@ async function applyMessages(data, complete = false, extendHistory = false) {
     .find(node => ids.has(Number(node.dataset.emailId)) && node.getBoundingClientRect().bottom > top);
   const anchorId = anchor?.dataset.emailId, offset = anchor?.getBoundingClientRect().top;
   // One array assignment lets Vue preserve surviving keyed images and players.
-  messages.value = rows;
+  setMessages(rows);
   revisions.set(marker, snapshot.revision);
   explorerRevision.value++;
   if (quoteTarget.value && !ids.has(quoteTarget.value.emailId)) quoteTarget.value = null;
@@ -1041,6 +1038,7 @@ function jumpToQuote(quote) {
   }
 }
 function closeThread() {
+  cacheThread();
   endSelection(); mediaId.value = '';
   historyAnchor.value = null;
   closeMenu();
@@ -1060,7 +1058,11 @@ async function bottom() {
     atBottom.value = true;
   }
 }
-function merge(rows) { messages.value = messageRows([...messages.value, ...rows]); }
+function merge(rows) { setMessages(messageRows([...messages.value, ...rows])); }
+function setMessages(rows) {
+  const next = reuseRows(rows, messages.value);
+  if (next !== messages.value) messages.value = next;
+}
 async function markRead() {
   if (
     !selected.value ||
@@ -1097,12 +1099,24 @@ function onScroll() {
   if (el) atBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
   if (atBottom.value) markRead().catch(() => {});
 }
+// The last messages of recently opened conversations, shown at once when one is
+// reopened while the network request refreshes them.
+const threadCache = new Map();
+let freshThread = '';
+function cacheThread() {
+  if (!selected.value || !messages.value.length || historyAnchor.value) return;
+  const marker = `${accountId.value}:${selected.value.key}`;
+  threadCache.delete(marker);
+  threadCache.set(marker, messages.value.slice(-60));
+  if (threadCache.size > 20) threadCache.delete(threadCache.keys().next().value);
+}
 async function select(c) {
   endSelection(); mediaId.value = '';
   if (c.category && c.category !== category) {
     await router.push({ path: c.category === 'external' ? '/external-mail' : '/mail-chat', query: { accountId: accountId.value, conversation: c.key } });
     return;
   }
+  cacheThread();
   historyAnchor.value = null;
   closeMenu();
   cancelPress();
@@ -1110,15 +1124,18 @@ async function select(c) {
   const mine = ++version;
   selected.value = c;
   rememberThread(c);
-  messages.value = [];
+  const cached = threadCache.get(`${accountId.value}:${c.key}`);
+  messages.value = cached ? [...cached] : [];
   replyAll.value = false;
   messageLoading.value = true;
   atBottom.value = true;
   hasOlder.value = false;
+  if (cached) bottom();
+  let loaded = false;
   try {
     const data = await mailMessages({ accountId: accountId.value, key: c.key });
     if (mine !== version || stopped) return;
-    await applyMessages(data, true);
+    loaded = (await applyMessages(data, true)).applied;
     hasOlder.value = data.hasMore;
     await bottom();
     await markRead();
@@ -1127,6 +1144,8 @@ async function select(c) {
   } finally {
     if (mine === version) {
       messageLoading.value = false;
+      // The messages were just loaded; the follow-up refresh only needs the list.
+      freshThread = loaded ? c.key : '';
       sync();
     }
   }
@@ -1208,7 +1227,9 @@ async function sync() {
       if (matching) Object.assign(selected.value, matching);
       await refreshLive();
       await contactsDrawer.value?.refresh();
-      if (selected.value && !messageLoading.value) {
+      const fresh = selected.value && freshThread === selected.value.key;
+      freshThread = '';
+      if (selected.value && !messageLoading.value && !fresh) {
         const mine = version,
           k = selected.value.key,
           stick = atBottom.value;
@@ -1789,6 +1810,10 @@ watch(()=>selected.value?.profile,profile=>profileDialog.value?.merge(selected.v
 .back {
   display: none;
 }
+/* An open conversation takes the whole workspace at every width; Back brings the list back. */
+.mail-chat.conversation-open { grid-template-columns: minmax(0, 1fr); }
+.mail-chat.conversation-open .conversations { display: none; }
+.mail-chat.conversation-open .back { display: inline-flex; flex-shrink: 0; }
 .messages {
   min-height: 0;
   flex: 1;

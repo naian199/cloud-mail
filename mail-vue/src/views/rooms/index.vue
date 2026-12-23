@@ -283,6 +283,10 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 .member-list{max-height:45dvh;overflow:auto;margin:12px 0;}
 .member-row{display:flex;align-items:center;gap:8px;padding:8px 0;}
 .back{display:none;}
+/* An open room takes the whole workspace at every width; Back brings the list back. */
+.rooms.has-active{grid-template-columns:minmax(0,1fr);}
+.rooms.has-active .room-list{display:none;}
+.rooms.has-active .back{display:inline-flex;flex-shrink:0;}
 @media(max-width:767px), (max-width:1024px) and (max-height:500px) and (pointer:coarse){.rooms{grid-template-columns:minmax(0,1fr);}.has-active .room-list,.empty-room{display:none;}.back{display:inline-flex;}.room-composer :deep(textarea){font-size:16px;}.room-heading{padding-inline:6px;}.room-bubble{max-width:85%;}.member-row{flex-wrap:wrap;}}
 .room-message-search { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:6px 12px; background:var(--el-bg-color); border-bottom:1px solid var(--el-border-color); }
 .room-message-search>.el-input { flex:1; min-width:120px; }.room-message-search>span { font-size:12px; }.room-message-search>small { flex-basis:100%; font-size:11px; color:var(--el-text-color-secondary); }

@@ -16,6 +16,21 @@ export function messageRows(rows) {
     });
 }
 
+// Keeps the previous object for every row the server returned unchanged, and the
+// previous array when nothing changed at all, so a periodic refresh does not make
+// Vue re-render the whole conversation.
+export function reuseRows(next, previous) {
+  const old = new Map(previous.map(row => [row.emailId, row]));
+  let same = next.length === previous.length;
+  const rows = next.map((row, index) => {
+    const before = old.get(row.emailId);
+    const value = before && (before === row || JSON.stringify(before) === JSON.stringify(row)) ? before : row;
+    if (previous[index] !== value) same = false;
+    return value;
+  });
+  return same ? previous : rows;
+}
+
 // Gather the complete currently loaded range before exposing a new deletion
 // revision. An incremental response alone cannot describe which old rows remain.
 export async function collectSnapshot(first, oldest, fetchBefore) {
