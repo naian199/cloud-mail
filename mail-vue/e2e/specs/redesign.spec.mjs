@@ -189,4 +189,11 @@ test.describe('redesigned site', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.chat-all .all-entry').first()).toBeVisible();
   });
+
+  test('the login-free file route serves no sessions, settings or tokens', async () => {
+    await token('owner@example.com');
+    for (const key of ['auth-uid:1', 'setting:', 'public_key:', 'attachments/%2e%2e/setting:']) {
+      expect((await fetch(`${API}/oss/${key}`)).status, key).toBe(404);
+    }
+  });
 });
