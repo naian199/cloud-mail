@@ -28,6 +28,7 @@
     </div>
 
     <div ref="scroll" class="scroll">
+      <PullIndicator :pull="pull" :refreshing="refreshing" />
       <UseVirtualList ref="scrollbarRef"
                         @scroll="onScroll"
                         :list="list"
@@ -98,6 +99,8 @@
 </template>
 
 <script setup>
+import PullIndicator from '@/components/pull-indicator.vue';
+import { usePullRefresh } from '@/composables/use-pull-refresh';
 import {Icon} from "@iconify/vue";
 import skeletonBlock from "@/components/email-scroll/skeleton/index.vue"
 import EmailRow from "@/components/email-scroll/email-row.vue"
@@ -678,6 +681,14 @@ function refresh() {
   }
   refreshList()
 }
+
+const { pull, refreshing } = usePullRefresh(scroll, async () => {
+  refresh();
+  await new Promise((resolve) => {
+    if (!loading.value) return resolve();
+    const stop = watch(loading, (value) => { if (!value) { stop(); resolve(); } });
+  });
+});
 
 function refreshList() {
   checkAll.value = false;

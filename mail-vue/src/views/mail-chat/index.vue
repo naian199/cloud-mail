@@ -1,6 +1,7 @@
 <template>
   <section :data-notification-context="selected ? `mail:${accountId}:${selected.key}` : ''" class="mail-chat" :class="{ 'conversation-open': active, 'sidebar-collapsed': collapsed }" @dragenter="dragEnter" @dragover="dragOver" @dragleave="dragLeave" @drop="dropFiles" @paste="pasteFiles">
-    <aside id="conversation-sidebar" class="conversations">
+    <aside id="conversation-sidebar" ref="listPane" class="conversations">
+      <PullIndicator :pull="pull" :refreshing="refreshing" />
       <div ref="contactScroll" class="conversation-list" @keydown.home="restoreContactControls">
       <div class="contact-controls">
       <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
@@ -131,7 +132,7 @@
               m.largeFiles?.length
             "
             class="mail-message"
-            :class="{ mine: m.type === 1, external: !isChat(m), 'message-selected': selectedIds.has(m.emailId), 'selecting-message': selecting }"
+            :class="{ mine: m.type === 1, external: !isChat(m), 'message-arrived': m.emailId > arrivedAfter, 'message-selected': selectedIds.has(m.emailId), 'selecting-message': selecting }"
             :data-email-id="m.emailId"
             @click.capture="selectionClick($event, m)"
           >
@@ -250,6 +251,7 @@
                 </el-button
                 >
               </div>
+              <button v-if="messagePack(m)" type="button" class="original-toggle sticker-pack-link" @click.stop="openedPack = messagePack(m)">{{ t('stickersViewPack') }}</button>
               <LargeFileCard v-for="file in m.largeFiles || []" :key="file.attId" :file="file" />
               <MessageTranslation :ref="el => setTranslationRef(m.emailId, el)" v-if="(m.replyText ?? m.text)?.trim()" :email-id="m.emailId" :text="m.replyText ?? m.text" :chat-style="true" :incoming="m.type !== 1" />
             </div>
@@ -318,7 +320,7 @@
           @input="liveInput"
         />
         <div class="composer-footer">
-          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="sendSticker" @upload="e => chooseFiles(ordinary(e))" />
+          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="sendSticker" />
           <VoiceTools :context="draftKey" :disabled="sending || messageLoading" @text="text => insertEmoji(text, false)" @attachment="file=>chooseFiles({target:{files:[file]},ordinary:true})" />
           <label class="attach-label" :aria-label="t('mailChatAttach')" :title="t('mailChatAttach')" tabindex="0" @keydown.enter.prevent="$event.currentTarget.querySelector('input').click()" @keydown.space.prevent="$event.currentTarget.querySelector('input').click()">
             <Icon class="attach-icon" icon="cloud-mail:attach" width="22" aria-hidden="true" /><span>{{ t('mailChatAttach') }}</span><input type="file" multiple :disabled="sending" @change="chooseFiles" /></label
@@ -337,6 +339,7 @@
         <div ref="stickerDock" class="sticker-dock"></div>
       </form>
     </main>
+    <StickerPackDialog :name="openedPack" @close="openedPack = ''" />
     <el-dialog v-model="mobileTranslationOpen" :title="t('translateAuto')" width="min(360px,92vw)" append-to-body><AutoTranslationSettings /></el-dialog>
     <ConversationExplorer v-if="selected" ref="explorer" :account-id="Number(accountId)" :conversation-key="selected.key" :peer="selected.profile?.remark || selected.profile?.displayName || selected.peers.join(', ')" :revision="explorerRevision" @jump="jumpToResult" />
     <div v-if="!active" class="empty-thread"><el-empty :description="t('mailChatChoose')" /></div>
@@ -520,6 +523,10 @@ import { useMailSync } from '@/composables/use-mail-sync';
 import { useOutbox } from '@/composables/use-outbox';
 import { useThreadStatus } from '@/composables/use-thread-status';
 import OutboxList from '@/components/outbox-list.vue';
+import PullIndicator from '@/components/pull-indicator.vue';
+import { usePullRefresh } from '@/composables/use-pull-refresh';
+import StickerPackDialog from '@/components/sticker-pack-dialog.vue';
+import { stickerPackOf } from '../../../../shared/sticker-ref.mjs';
 import { formatBytes } from '@/utils/file-utils';
 import { mailDate, showChatTime, chatTimeLabel, conversationSubject } from '@/utils/mail-chat-display';
 
@@ -896,6 +903,16 @@ const { newCount, offline } = useThreadStatus({
   connected
 });
 const recovered = new Map();
+const listPane = ref(null);
+const { pull, refreshing } = usePullRefresh(listPane, () => sync());
+// Everything newer than what the thread first showed counts as having just arrived.
+const arrivedAfter = ref(Infinity);
+watch(() => [selected.value?.key, messageLoading.value], ([key, loading], [before]) => {
+  if (key !== before) arrivedAfter.value = Infinity;
+  if (key && !loading && arrivedAfter.value === Infinity) arrivedAfter.value = Math.max(0, ...messages.value.map((m) => m.emailId));
+}, { flush: 'post' });
+const openedPack = ref('');
+const messagePack = (m) => [...(m.images || []).map((image) => image.alt), ...(m.attachments || []).map((att) => att.filename)].map(stickerPackOf).find(Boolean) || '';
 useResizeObserver(scroll, () => {
   if (scroll.value && atBottom.value && !historyAnchor.value && !messageLoading.value) scroll.value.scrollTop = scroll.value.scrollHeight;
 });
@@ -2399,4 +2416,11 @@ pre {
 <style scoped>
 .sidebar-collapsed .contact-entries {scrollbar-width:none;overflow-x:hidden;}
 .sidebar-collapsed .contact-entries::-webkit-scrollbar {display:none;}
+</style>
+
+<style>
+/* A message that arrives while the thread is open slides in once. */
+.message-arrived { animation: message-arrive .35s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes message-arrive { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .message-arrived { animation: none; } }
 </style>

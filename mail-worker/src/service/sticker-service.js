@@ -4,6 +4,8 @@ import r2Service from './r2-service';
 import userContext from '../security/user-context';
 import {cleanLibrary,cleanFavorites,sniffSticker,FAVORITE_TYPES,FAVORITE_MAX_BYTES,FAVORITE_LIMIT} from '../lib/sticker-library.mjs';
 import mail from './mail-chat-service';
+import own from './sticker-pack-service';
+import {OWN_PACK} from '../../../shared/sticker-ref.mjs';
 import {packName,fetchPack,fetchSticker,fetchPublicPack,fetchPublicSticker} from '../lib/telegram-stickers.mjs';
 const errors=new Set(['stickersErrorConfig','stickersErrorAuth','stickersErrorNotFound','stickersErrorNetwork','stickersErrorEmpty','stickersErrorPublic']);
 const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -23,6 +25,7 @@ const favoriteKey=(c,id)=>`sticker-favorites/${userContext.getUserId(c)}/${id}`;
 const fail=error=>{throw new BizError(errors.has(error?.message)?error.message:'stickersErrorNetwork',503);};
 export default {
   async pack(c,value){
+    if(OWN_PACK.test(value||''))return own.pack(c,value);
     let name;try{name=packName(value);}catch{throw new BizError('stickersErrorLink',400);}
     const {tgBotToken}=await setting.query(c);
     const fingerprint=tgBotToken?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tgBotToken))),b=>b.toString(16).padStart(2,'0')).join('').slice(0,24):'public';
@@ -55,6 +58,13 @@ export default {
       ON CONFLICT(user_id) DO UPDATE SET library=excluded.library,updated_at=excluded.updated_at`)
       .bind(userContext.getUserId(c),JSON.stringify(library),updatedAt).run();
     return {...library,updatedAt};
+  },
+  // Adding or removing one pack on the server cannot undo changes made on another device.
+  async setPack(c,name,added){
+    const {favorites,updatedAt,...rest}=await this.library(c);
+    const others=rest.packs.filter(pack=>pack.toLowerCase()!==String(name).toLowerCase());
+    const packs=added?cleanLibrary({packs:[name,...others]}).packs:others;
+    return this.write(c,{...rest,packs,favorites});
   },
   // Clients send packs and recents; favourites only change through addFavorite/removeFavorite.
   async saveLibrary(c,params){
@@ -93,6 +103,7 @@ export default {
     return new Response(bytes,{headers:{'Content-Type':FAVORITE_TYPES[item.format],'Cache-Control':'private, max-age=31536000, immutable','X-Content-Type-Options':'nosniff'}});
   },
   async file(c,name,id){
+    if(OWN_PACK.test(name||''))return own.file(c,name,id);
     const pack=await this.pack(c,name),sticker=pack.stickers.find(item=>item.id===id);
     if(!sticker)throw new BizError('stickersErrorNotFound',404);
     try{

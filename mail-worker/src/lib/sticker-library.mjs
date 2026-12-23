@@ -1,6 +1,7 @@
 // The account's sticker library: imported Telegram packs and recently used emoji and stickers,
 // kept server-side so every signed-in device shows the same panel.
-const PACK = /^[A-Za-z0-9_]{1,64}$/;
+// A Telegram pack name, or the id of a pack someone uploaded here.
+const PACK = /^(?:[A-Za-z0-9_]{1,64}|own-[a-f0-9]{24})$/;
 const STICKER_ID = /^[A-Za-z0-9_-]{1,512}$/;
 const BUILTIN_PACK = '@noto';
 const FAVORITES_PACK = '@favorites';
@@ -32,7 +33,7 @@ export function cleanLibrary(input = {}) {
 					typeof s.pack === 'string' && (s.pack === BUILTIN_PACK || s.pack === FAVORITES_PACK || PACK.test(s.pack)) &&
 					typeof s.id === 'string' && STICKER_ID.test(s.id) &&
 					['tgs', 'webp', 'webm', 'png', 'jpg', 'gif'].includes(s.format) &&
-					['builtin', 'public', 'telegram', 'favorite', undefined].includes(s.source)
+					['builtin', 'public', 'telegram', 'favorite', 'own', undefined].includes(s.source)
 			)
 			.map((s) => ({
 				pack: s.pack,
