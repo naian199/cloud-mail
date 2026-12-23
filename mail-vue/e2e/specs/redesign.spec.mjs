@@ -66,13 +66,18 @@ test.describe('redesigned site', () => {
     await page.reload();
     await expect(page).toHaveURL(new RegExp(`conversation=${one.key}`));
     await expect(page.locator('button.contact.selected')).toHaveCount(1);
-    // On phones the list is hidden while a conversation is open; switching is covered on desktop.
+    // An open conversation takes the whole workspace at every width.
+    await expect(page.locator('.mail-chat .conversations')).toBeHidden();
+    await expect(page.locator('.thread .back')).toBeVisible();
+    // On phones Back and switching are covered elsewhere.
     if (two && !isPhone(testInfo)) {
-      await page.locator('button.contact:not(.selected)').first().click();
+      await page.locator('.thread .back').click();
+      await expect(page).not.toHaveURL(/conversation=/);
+      await page.locator(`button.contact:has-text("${two.profile?.displayName || two.peers[0].split('@')[0]}")`).first().click();
       await expect(page).not.toHaveURL(new RegExp(`conversation=${one.key}`));
-      await expect(page).toHaveURL(/conversation=[a-f0-9]{64}/);
+      await expect(page).toHaveURL(new RegExp(`conversation=${two.key}`));
       await page.goBack();
-      await expect(page).toHaveURL(new RegExp(`conversation=${one.key}`));
+      await expect(page).not.toHaveURL(/conversation=/);
     }
   });
 

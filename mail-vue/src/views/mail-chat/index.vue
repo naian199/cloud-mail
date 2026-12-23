@@ -1789,6 +1789,10 @@ watch(()=>selected.value?.profile,profile=>profileDialog.value?.merge(selected.v
 .back {
   display: none;
 }
+/* An open conversation takes the whole workspace at every width; Back brings the list back. */
+.mail-chat.conversation-open { grid-template-columns: minmax(0, 1fr); }
+.mail-chat.conversation-open .conversations { display: none; }
+.mail-chat.conversation-open .back { display: inline-flex; flex-shrink: 0; }
 .messages {
   min-height: 0;
   flex: 1;
