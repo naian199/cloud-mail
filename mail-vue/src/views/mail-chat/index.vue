@@ -1,7 +1,7 @@
 <template>
   <section :data-notification-context="selected ? `mail:${accountId}:${selected.key}` : ''" class="mail-chat" :class="{ 'conversation-open': active, 'sidebar-collapsed': collapsed }" @dragenter="dragEnter" @dragover="dragOver" @dragleave="dragLeave" @drop="dropFiles" @paste="pasteFiles">
     <aside id="conversation-sidebar" ref="listPane" class="conversations">
-      <PullIndicator :pull="pull" :refreshing="refreshing" />
+      <PullIndicator :pull="pull" :stage="pullStage" />
       <div ref="contactScroll" class="conversation-list" @keydown.home="restoreContactControls">
       <div class="contact-controls">
       <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
@@ -904,7 +904,7 @@ const { newCount, offline } = useThreadStatus({
 });
 const recovered = new Map();
 const listPane = ref(null);
-const { pull, refreshing } = usePullRefresh(listPane, () => sync());
+const { pull, stage: pullStage } = usePullRefresh(listPane, async () => { await sync(); return !listError.value; });
 // Everything newer than what the thread first showed counts as having just arrived.
 const arrivedAfter = ref(Infinity);
 watch(() => [selected.value?.key, messageLoading.value], ([key, loading], [before]) => {
@@ -1783,6 +1783,7 @@ watch(()=>selected.value?.profile,profile=>profileDialog.value?.merge(selected.v
   overflow: hidden;
 }
 .contact-entries { min-height: 0; flex: 1; overflow: auto; }
+.conversation-list, .contact-entries, .room-entries { overscroll-behavior-y: contain; }
 .contact {
   width: 100%;
   display: flex;

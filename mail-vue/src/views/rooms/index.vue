@@ -1,7 +1,7 @@
 <template>
   <section :data-notification-context="activeId ? `room:${activeId}` : ''" class="rooms" :class="{ 'has-active': active, 'sidebar-collapsed': collapsed }">
     <aside id="conversation-sidebar" ref="listPane" class="room-list">
-      <PullIndicator :pull="pull" :refreshing="refreshing" />
+      <PullIndicator :pull="pull" :stage="pullStage" />
       <div class="room-controls">
         <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
         <UniversalSearch v-show="!collapsed" ref="universalSearch" @active="universalActive = $event" />
@@ -150,7 +150,7 @@ const membersOpen=ref(false), members=ref([]), editName=ref(''), inviteName=ref(
 let stopped=false, version=0, busy=false, dirty=false;
 const recovered=new Map();
 const listPane=ref(null);
-const {pull,refreshing}=usePullRefresh(listPane,()=>refresh());
+const {pull,stage:pullStage}=usePullRefresh(listPane,async()=>{await refresh();return !listError.value;});
 const arrivedAfter=ref(Infinity);
 watch(()=>[activeId.value,messageLoading.value,messages.value.length],([id,busyLoading],[before])=>{
   if(id!==before)arrivedAfter.value=Infinity;
@@ -283,6 +283,7 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 .room-tools{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px;}
 .room-filters{display:grid;gap:6px;padding:0 12px 10px;}
 .room-entries{flex:1;overflow:auto;min-height:0;}
+.conversation-list, .contact-entries, .room-entries { overscroll-behavior-y: contain; }
 .room-entry{display:flex;align-items:center;gap:10px;width:calc(100% - 12px);margin:3px 6px;padding:10px;border:0;border-radius:10px;background:transparent;color:var(--el-text-color-primary);text-align:start;cursor:pointer;}
 .room-entry.selected{background:var(--el-color-primary-light-8);}
 .room-symbol{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--el-color-primary-light-9);color:var(--el-color-primary);font-size:23px;flex-shrink:0;}

@@ -36,3 +36,12 @@ test('opening a message shows it in the sandboxed frame', async ({ page }) => {
   // Wide newsletters reflow to the frame instead of being zoomed out.
   expect(await cell.evaluate(td => getComputedStyle(td).fontSize)).toBe('14px');
 });
+
+test('the mail list renders, with no script errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await open(page, '/inbox');
+  await expect(page.locator('.email-container')).toBeVisible();
+  await expect(page.locator('.loading-strip')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

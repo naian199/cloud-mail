@@ -54,7 +54,9 @@ test('pulling the conversation list down reloads it', async ({ page }, testInfo)
       touches: type === 'touchend' ? [] : [new Touch({ identifier: 1, target, clientX: 100, clientY: y })] }));
     fire('touchstart', 100); fire('touchmove', 150); fire('touchmove', 260); fire('touchend', 260);
   });
-  await expect(page.locator('.conversations .pull-ring.spinning')).toBeVisible();
+  // The reload is seen happening and then finishing.
+  await expect(page.locator('.conversations .pull-dots')).toBeVisible();
   await reloaded;
-  await expect(page.locator('.conversations .pull-ring')).toHaveCount(0);
+  await expect(page.locator('.conversations .pull-indicator.done')).toBeVisible();
+  await expect(page.locator('.conversations .pull-indicator.done')).toHaveCount(0);
 });
