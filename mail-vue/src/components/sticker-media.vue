@@ -1,10 +1,10 @@
 <template>
-  <div ref="host" class="sticker-media" :aria-label="label" :aria-busy="loading">
+  <div ref="host" class="sticker-media" :aria-label="label" :aria-busy="loading" @pointerenter="preview(true)" @pointerleave="preview(false)">
     <img v-if="url && ['webp','image'].includes(format)" :src="url" :alt="label" @error="fail" />
     <video
       v-else-if="url && format === 'webm'"
       :src="url"
-      autoplay
+      :autoplay="!reduced"
       loop
       muted
       playsinline
@@ -26,9 +26,19 @@ import { Gunzip } from 'fflate';
 const props = defineProps({
   load: { type: Function, required: true },
   format: String,
+  maxBytes: { type: Number, default: 1024 * 1024 },
   label: String
 });
 const emit = defineEmits(['error']);
+// With reduced motion requested (for example Windows "Animation effects" off), stickers stay
+// still until pointed at instead of never moving at all.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function preview(on) {
+  if (!reduced) return;
+  const video = host.value?.querySelector('video');
+  if (on) { animation?.play(); video?.play().catch(() => {}); }
+  else { animation?.goToAndStop(0, true); if (video) { video.pause(); video.currentTime = 0; } }
+}
 function fail() { failed.value = true; emit('error'); }
 const host = ref(null),
   animationHost = ref(null),
@@ -94,7 +104,7 @@ async function start() {
   loading.value = true;
   try {
     const blob = await props.load();
-    if (blob.size > 1024 * 1024) throw Error('Sticker too large');
+    if (blob.size > props.maxBytes) throw Error('Sticker too large');
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (disposed) return;
     if (props.format === 'tgs') {
@@ -106,7 +116,7 @@ async function start() {
         container: animationHost.value,
         renderer: 'svg',
         loop: true,
-        autoplay: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        autoplay: !reduced,
         animationData: data,
         rendererSettings: { progressiveLoad: true }
       });
@@ -115,8 +125,8 @@ async function start() {
         String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
         String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
       const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
-      const png=bytes[0]===137&&String.fromCharCode(...bytes.slice(1,4))==='PNG',jpeg=bytes[0]===255&&bytes[1]===216;
-      const mime=props.format==='image'?(webp?'image/webp':png?'image/png':jpeg?'image/jpeg':''):props.format==='webp'&&webp?'image/webp':props.format==='webm'&&webm?'video/webm':'';
+      const png=bytes[0]===137&&String.fromCharCode(...bytes.slice(1,4))==='PNG',jpeg=bytes[0]===255&&bytes[1]===216,gif=String.fromCharCode(...bytes.slice(0,4))==='GIF8';
+      const mime=props.format==='image'?(webp?'image/webp':png?'image/png':jpeg?'image/jpeg':gif?'image/gif':''):props.format==='webp'&&webp?'image/webp':props.format==='webm'&&webm?'video/webm':'';
       if(!mime)throw Error('Invalid sticker');
       url.value = URL.createObjectURL(
         new Blob([bytes], { type: mime })
@@ -133,11 +143,10 @@ onMounted(() => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
         start();
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animation?.play();
-        host.value
-          ?.querySelector('video')
-          ?.play()
-          .catch(() => {});
+        if (!reduced) {
+          animation?.play();
+          host.value?.querySelector('video')?.play().catch(() => {});
+        }
       } else {
         animation?.pause();
         host.value?.querySelector('video')?.pause();

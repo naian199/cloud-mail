@@ -3,7 +3,7 @@
     <el-input ref="input" v-model="term" class="search" clearable maxlength="100" :placeholder="t('omniPlaceholder')" :aria-label="t('omniPlaceholder')" :aria-expanded="active" :aria-controls="active ? 'universal-search-results' : undefined" @focus="setActive(true)" @keydown.esc.stop.prevent="close" @keydown.enter.prevent="focusFirst">
       <template #prefix><button v-if="active" class="search-back" type="button" :aria-label="t('cancel')" @click.stop="close"><Icon icon="cloud-mail:back" width="20" /></button><Icon v-else icon="cloud-mail:search" width="18" /></template>
     </el-input>
-    <section v-if="active" id="universal-search-results" class="omni-results" :aria-label="t('omniPlaceholder')" :aria-busy="loading">
+    <section v-if="active" id="universal-search-results" class="omni-results" :style="{ height: panelHeight }" :aria-label="t('omniPlaceholder')" :aria-busy="loading">
       <p class="omni-scope">{{ t('omniScope', {email: mailbox?.email || ''}) }}</p>
       <el-select v-if="availableAccounts.length>1" popper-class="omni-account-options" :model-value="account" :aria-label="t('mailChatMailbox')" @change="changeAccount"><el-option v-for="item in availableAccounts" :key="item.accountId" :value="item.accountId" :label="item.email" /></el-select>
       <p v-if="!query" class="omni-hint">{{ t('omniHint') }}</p>
@@ -61,7 +61,12 @@ const isEmail=computed(()=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query.value));
 const commands=[{id:'mail',label:'mailChatNew',icon:'cloud-mail:chat'},{id:'contacts',label:'mailChatContacts',icon:'cloud-mail:group'},{id:'create',label:'roomCreate',icon:'cloud-mail:group'},{id:'profile',label:'settings',icon:'cloud-mail:settings'}];
 const actions=computed(()=>commands.filter(item=>!query.value||t(item.label).toLocaleLowerCase().includes(query.value.toLocaleLowerCase())));
 let timer,indexTimer,controller,sequence=0,disposed=false;
-function setActive(value){active.value=value;emit('active',value);}
+function setActive(value){active.value=value;emit('active',value);if(value)nextTick(measure);}
+// The results open right under the search box and reach the bottom of the conversation column.
+// The search sits in a positioned header (the collapsed-sidebar tools need it), so the panel's
+// height is measured instead of stretched against that header.
+const panelHeight=ref('');
+function measure(){const box=root.value,column=box?.closest('aside');if(!box||!column)return;panelHeight.value=Math.max(160,Math.round(column.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom))+'px';}
 function close(){setActive(false);term.value='';input.value?.blur();}
 function outside(event){if(active.value&&!root.value?.contains(event.target)&&!event.target.closest?.('.omni-account-options'))close();}
 function focusFirst(){nextTick(()=>root.value?.querySelector('.omni-results button:not(:disabled)')?.focus());}
@@ -97,13 +102,13 @@ function action(id,email='') {
 }
 function focus(){setActive(true);nextTick(()=>input.value?.focus());}
 defineExpose({close,focus});
-onMounted(()=>document.addEventListener('pointerdown',outside,true));
-onBeforeUnmount(()=>{disposed=true;sequence++;clearTimeout(timer);clearTimeout(indexTimer);controller?.abort();document.removeEventListener('pointerdown',outside,true);});
+onMounted(()=>{document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);});
+onBeforeUnmount(()=>{disposed=true;sequence++;clearTimeout(timer);clearTimeout(indexTimer);controller?.abort();document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure);});
 </script>
 <style scoped>
 .universal-search>.search { margin:0 12px 10px var(--nav-toggle-space,52px); width:calc(100% - 12px - var(--nav-toggle-space,52px)); }
 .search-back { display:grid; place-items:center; border:0; width:24px; height:28px; padding:0; background:none; color:var(--el-text-color-regular); cursor:pointer; }
-.omni-results { position:absolute; inset:52px 0 0; z-index:25; overflow:auto; background:var(--el-bg-color); padding:4px 8px 12px; overscroll-behavior:contain; }
+.omni-results { position:absolute; top:100%; inset-inline:0; z-index:25; overflow:auto; background:var(--el-bg-color); padding:4px 8px 12px; overscroll-behavior:contain; }
 .omni-scope,.omni-hint,.omni-loading,.omni-error { margin:8px 6px; font-size:12px; color:var(--el-text-color-secondary); overflow-wrap:anywhere; }.omni-error{color:var(--el-color-danger);}
 h3 { font-size:12px; color:var(--el-color-primary); font-weight:500; margin:16px 8px 5px; }
 .omni-row { display:flex; gap:10px; align-items:center; width:100%; padding:10px 8px; border:0; border-radius:8px; background:transparent; color:var(--el-text-color-primary); text-align:start; font:inherit; cursor:pointer; }

@@ -5,8 +5,7 @@ import { categoryUnread } from '@/composables/use-category-unread';
 import { useAccountStore } from '@/store/account';
 
 // The site's sections. Every route belongs to exactly one, so the desktop rail and the phone tab
-// bar always agree on what is active. Mail is a fixed secondary entry on desktop and sits under
-// "Me" on phones, where it keeps its own unread count.
+// bar always agree on what is active. Mail keeps its own entry and unread count on both.
 export const SECTIONS = {
   chat: ['chat-all', 'mail-chat', 'rooms'],
   store: ['apps', 'app-detail', 'app-publish'],

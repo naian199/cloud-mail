@@ -18,6 +18,17 @@ async function openThread(page) {
   await expect(page.locator('.bubble').first()).toBeVisible();
 }
 
+// The sticker library lives on the account, so every test starts from an empty one.
+async function resetStickers(page) {
+  await page.evaluate(async () => {
+    const headers = { Authorization: localStorage.getItem('token') || '', 'Content-Type': 'application/json' };
+    const library = (await (await fetch('/api/mail-chat/stickers/library', { headers })).json()).data;
+    for (const item of library.favorites || []) await fetch(`/api/mail-chat/stickers/favorites/${item.id}`, { method: 'DELETE', headers });
+    await fetch('/api/mail-chat/stickers/library', { method: 'PUT', headers, body: JSON.stringify({}) });
+    for (const key of ['recent-emoji', 'recent-stickers', 'sticker-packs', 'sticker-favorites']) localStorage.removeItem(`cloud-mail:${key}`);
+  });
+}
+
 test('message menu opens by right click or long press', async ({ page }, testInfo) => {
   await openThread(page);
   const bubble = page.locator('.bubble').first();
@@ -77,4 +88,76 @@ test('sending posts the draft and files; a failed send keeps them', async ({ pag
 test('contacts drawer opens from ?contacts=1', async ({ page }) => {
   await open(page, '/mail-chat?contacts=1');
   await expect(page.locator('.el-drawer:visible .friend-request input')).toBeVisible();
+});
+
+test('sticker panel: built-in pack is ready to use, a picked sticker sends at once, import tools sit behind "+", recent fills in', async ({ page }) => {
+  await openThread(page);
+  await resetStickers(page);
+  await page.reload();
+  await expect(page.locator('.thread')).toBeVisible();
+  await page.locator('.composer textarea').fill('draft stays');
+  await page.locator('.sticker-trigger:visible').first().click();
+  const picker = page.locator('.sticker-picker');
+  await expect(picker.locator('[data-source="emoji"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(picker.locator('[data-source="recent"]')).toHaveCount(0);
+  await expect(picker.locator('.sticker-import')).toHaveCount(0);
+  await picker.locator('[data-source="@noto"]').click();
+  await expect(picker.locator('.sticker-grid button')).toHaveCount(29);
+  await expect(picker.locator('.sticker-grid .sticker-animation svg').first()).toBeVisible();
+  await expect(picker.locator('.sticker-credit')).toHaveAttribute('href', /noto-emoji-animation/);
+  await picker.locator('[data-source="manage"]').click();
+  await expect(picker.locator('.sticker-import .el-input input')).toBeVisible();
+  await picker.locator('[data-source="@noto"]').click();
+  // Picking a sticker sends it straight away, as a sticker message; the draft is left alone.
+  const before = await page.locator('.bubble .sticker-media').count();
+  await picker.locator('.sticker-grid button').first().click();
+  await expect(page.locator('.bubble .sticker-media')).toHaveCount(before + 1);
+  await expect(page.locator('.composer .chosen-file')).toHaveCount(0);
+  await expect(page.locator('.composer textarea')).toHaveValue('draft stays');
+  await page.locator('.sticker-trigger:visible').first().click();
+  await expect(picker.locator('[data-source="recent"]')).toBeVisible();
+  await picker.locator('[data-source="recent"]').click();
+  await expect(picker.locator('.sticker-grid button')).toHaveCount(1);
+});
+
+test('stickers: a sticker from the chat can be added to favourites, and the library follows the account', async ({ page }) => {
+  await openThread(page);
+  await resetStickers(page);
+  await page.reload();
+  await expect(page.locator('.thread')).toBeVisible();
+  const picker = page.locator('.sticker-picker');
+  await page.locator('.sticker-trigger:visible').first().click();
+  await picker.locator('[data-source="@favorites"]').click();
+  await expect(picker.locator('.favorite-item')).toHaveCount(0);
+  await expect(picker.locator('.sticker-hint')).toBeVisible();
+  await picker.locator('[data-source="@noto"]').click();
+  const before = await page.locator('.bubble .sticker-media').count();
+  await picker.locator('.sticker-grid button').nth(3).click();
+  await expect(page.locator('.bubble .sticker-media')).toHaveCount(before + 1);
+
+  // Right-click the sticker that was just sent: "Add to stickers".
+  const bubble = page.locator('.bubble:has(.sticker-media)').last();
+  await bubble.click({ button: 'right' });
+  await page.locator('.mail-message-menu:visible button:has-text("Add to stickers")').click();
+  await expect(page.locator('.el-message--success')).toContainText('Added to sticker favorites');
+
+  // A fresh browser (nothing in localStorage) still sees the favourite and the recent sticker.
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('cloud-mail:')) localStorage.removeItem(key); });
+  await page.reload();
+  await expect(page.locator('.thread')).toBeVisible();
+  await page.locator('.sticker-trigger:visible').first().click();
+  await expect(picker.locator('[data-source="recent"]')).toBeVisible();
+  await picker.locator('[data-source="@favorites"]').click();
+  await expect(picker.locator('.favorite-item')).toHaveCount(1);
+  await expect(picker.locator('.favorite-item .sticker-animation svg')).toBeVisible();
+  // Sending a favourite works like any sticker.
+  const count = await page.locator('.bubble .sticker-media').count();
+  await picker.locator('.favorite-item button').first().click();
+  await expect(page.locator('.bubble .sticker-media')).toHaveCount(count + 1);
+  // Remove it again.
+  await page.locator('.sticker-trigger:visible').first().click();
+  await picker.locator('[data-source="@favorites"]').click();
+  await picker.locator('.favorites-edit').click();
+  await picker.locator('.favorite-remove').click();
+  await expect(picker.locator('.favorite-item')).toHaveCount(0);
 });

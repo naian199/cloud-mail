@@ -31,14 +31,16 @@ test.describe('redesigned site', () => {
     await expect(nav.locator('[data-nav="store"]')).toHaveClass(/active/);
     await nav.locator('[data-nav="chat"]').click();
     await expect(page).toHaveURL(/\/chat$/);
-    if (isPhone(testInfo)) {
-      // Mail sits under "Me" on phones, with its own entry at the top.
-      await nav.locator('[data-nav="me"]').click();
-      await page.locator('[data-me="mail"]').click();
-    } else {
-      await nav.locator('[data-nav="mail"]').click();
-    }
+    await nav.locator('[data-nav="mail"]').click();
     await expect(page).toHaveURL(/\/inbox/);
+    await expect(nav.locator('[data-nav="mail"]')).toHaveAttribute('aria-current', 'page');
+    // Mail is reached from the rail or tab bar only; the Me page does not repeat it.
+    await nav.locator('[data-nav="me"]').click();
+    await expect(page.locator('[data-me="mail"]')).toHaveCount(0);
+    // Publishing is reached from the store page's own button, language from Settings.
+    await expect(page.locator('[data-me="publish"]')).toHaveCount(0);
+    await expect(page.locator('.me-page .language-picker')).toHaveCount(0);
+    await nav.locator('[data-nav="mail"]').click();
     await expect(page.locator('.mail-tabs .mail-tab.active')).toBeVisible();
     // External conversations are a mail tab, not a chat segment.
     await page.locator('.mail-tabs a[href="/external-mail"]').click();
@@ -105,7 +107,7 @@ test.describe('redesigned site', () => {
     await expect(page.locator('[data-me="admin"]')).toHaveCount(0);
     await page.goto(BASE + '/admin');
     await expect(page.locator('.box-404')).toBeVisible();
-    await expect(page.locator('.admin-intro')).toHaveCount(0);
+    await expect(page.locator('.admin-home')).toHaveCount(0);
     await context.close();
   });
 

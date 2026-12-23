@@ -213,7 +213,7 @@
                 v-for="image in m.images || []"
                 :key="image.attId || image.src"
                 class="inline-image"
-                :class="{ 'sticker-image': /^sticker.*\.webp$/i.test(image.alt || '') }"
+                :class="{ 'sticker-image': /^sticker.*\.(webp|png|gif|jpe?g)$/i.test(image.alt || '') }"
                 :style="{ '--image-aspect': imageAspects[image.attId || image.src] || 1 }"
               >
                 <el-image
@@ -316,7 +316,7 @@
           @input="liveInput"
         />
         <div class="composer-footer">
-          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="addSticker" @upload="e => chooseFiles(ordinary(e))" />
+          <StickerPicker ref="stickerPicker" :compact="compactChat" :dock="stickerDock" :context="draftKey" :disabled="sending" @visibility="stickerVisibility" @emoji="insertEmoji" @attachment="sendSticker" @upload="e => chooseFiles(ordinary(e))" />
           <VoiceTools :context="draftKey" :disabled="sending || messageLoading" @text="text => insertEmoji(text, false)" @attachment="file=>chooseFiles({target:{files:[file]},ordinary:true})" />
           <label class="attach-label" :aria-label="t('mailChatAttach')" :title="t('mailChatAttach')" tabindex="0" @keydown.enter.prevent="$event.currentTarget.querySelector('input').click()" @keydown.space.prevent="$event.currentTarget.querySelector('input').click()">
             <Icon class="attach-icon" icon="cloud-mail:attach" width="22" aria-hidden="true" /><span>{{ t('mailChatAttach') }}</span><input type="file" multiple :disabled="sending" @change="chooseFiles" /></label
@@ -413,6 +413,9 @@
           >
             <Icon icon="cloud-mail:reply" width="16" aria-hidden="true" /><span>{{ t('mailChatQuoteReply') }}</span>
           </button>
+          <button v-if="favoriteSources(messageMenu.message).length" role="menuitem" @click="menuAction('favorite')">
+            <Icon icon="cloud-mail:heart" width="16" aria-hidden="true" /><span>{{ t('stickersAddFavorite') }}</span>
+          </button>
           <button v-if="messageMenu.message && (messageMenu.message.replyText ?? messageMenu.message.text)?.trim()" role="menuitem" @click="menuAction('translate')">
             <Icon icon="cloud-mail:translate" width="16" aria-hidden="true" /><span>{{ t('translateTitle') }}</span>
           </button>
@@ -507,14 +510,15 @@ import {
   mailRemoveBoth,
   mailRemoveSelf,
   mailOpen,
-  mailInstant
+  mailInstant,
+  addStickerFavorite
 } from '@/request/mail-chat';
 import { useMailLive } from '@/composables/use-mail-live';
 import { useMailSync } from '@/composables/use-mail-sync';
 import { formatBytes } from '@/utils/file-utils';
 import { mailDate, showChatTime, chatTimeLabel, conversationSubject } from '@/utils/mail-chat-display';
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const route = useRoute(),
   router = useRouter();
 const profileDialog = ref(), contactsDrawer = ref();
@@ -635,7 +639,7 @@ const largeAllowed = computed(() => large.config.value.enabled && !!(live.value.
 const drafts = reactive({}),
   expanded = reactive({});
 const {
-  files, fileReads, dragDepth, addSticker, dragEnter, dragOver, dragLeave, pasteFiles, dropFiles, chooseFiles
+  files, fileReads, dragDepth, dragEnter, dragOver, dragLeave, pasteFiles, dropFiles, chooseFiles
 } = useChatAttachments({
   t,
   draftKey: () => draftKey.value,
@@ -735,6 +739,7 @@ async function menuAction(action) {
     } catch { ElMessage.error(t('copyFailMsg')); }
     return;
   }
+  if (action === 'favorite') { addFavorites(message); return; }
   if (action === 'translate') translationRefs.get(message.emailId)?.open();
   else if (action === 'quote') quoteMessage(message);
   else if (action === 'select') { selecting.value = true; selectedIds.value = new Set([message.emailId]); }
@@ -755,6 +760,24 @@ function menuEscape(event) {
   if(selected.value){closeThreadByUser();consume();}
 }
 const stickerErrors = reactive({});
+// Pictures and stickers in a message that can be saved to the user's sticker favourites.
+function favoriteSources(message) {
+  if (!message) return [];
+  return [
+    ...(message.images || []).filter((image) => image.attId).map((image) => image.attId),
+    ...(message.attachments || []).filter((att) => isStickerFile(att)).map((att) => att.attId)
+  ].slice(0, 9);
+}
+async function addFavorites(message) {
+  const ids = favoriteSources(message);
+  let saved = 0, failure = null;
+  for (const attId of ids) {
+    try { await addStickerFavorite(attId); saved++; }
+    catch (error) { failure = error; }
+  }
+  if (saved) ElMessage.success(t('stickersFavoriteAdded'));
+  else ElMessage.error(te(failure?.message || '') ? t(failure.message) : t('stickersErrorNetwork'));
+}
 const selecting = ref(false), selectedIds = ref(new Set()), selectionBusy = ref(false);
 const selectedMessages = computed(() => messages.value.filter(row => selectedIds.value.has(row.emailId)));
 function endSelection() { selecting.value = false; selectedIds.value = new Set(); }
@@ -1392,11 +1415,17 @@ async function showSent(account, result, selectionVersion) {
   await bottom();
   await markRead();
 }
-async function send() {
-  if (fileReads[draftKey.value]?.count) return;
+// A sticker goes out on its own as soon as it is picked, like in other chat apps; the typed
+// draft and any attachments stay in the composer.
+function sendSticker(sticker) {
+  return send(sticker);
+}
+async function send(sticker) {
+  const only = sticker && typeof sticker === 'object' && typeof sticker.content === 'string' ? sticker : null;
+  if (!only && fileReads[draftKey.value]?.count) return;
   if (
     sending.value ||
-    (!drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length && !large.readyIds().length) ||
+    (!only && !drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length && !large.readyIds().length) ||
     !target.value ||
     large.busy()
   )
@@ -1417,12 +1446,13 @@ async function send() {
         (e) => e.toLowerCase() !== account.email.toLowerCase()
       )
     : peer;
-  const text = drafts[current] || '';
-  const largeAttIds = large.readyIds(current);
+  const text = only ? '' : drafts[current] || '';
+  const attachments = only ? [only] : files[current] || [];
+  const largeAttIds = only ? [] : large.readyIds(current);
   sending.value = true;
   const intent = JSON.stringify({
     text,
-    attachments: files[current] || [],
+    attachments,
     largeAttIds,
     replyAll: replyAll.value,
     quoteId: quoteTarget.value?.emailId || null,
@@ -1440,15 +1470,17 @@ async function send() {
           ? m.subject
           : `Re: ${m.subject || t('mailChatDefaultSubject')}`,
         text,
-        attachments: files[current] || [],
+        attachments,
         ...(largeAttIds.length ? { largeAttIds } : {})
       },
-      current,
+      only ? current + ':sticker' : current,
       intent
     );
-    if (drafts[current] === text) drafts[current] = '';
-    files[current] = [];
-    large.clear(current);
+    if (!only) {
+      if (drafts[current] === text) drafts[current] = '';
+      files[current] = [];
+      large.clear(current);
+    }
     if (version === selectionVersion) quoteTarget.value = null;
     stickerPicker.value?.close();
     stopTyping();

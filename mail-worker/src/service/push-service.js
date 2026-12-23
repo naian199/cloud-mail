@@ -69,7 +69,7 @@ export async function sendUserPush(env,userId,cursor){
   for(const message of collected.messages){try{
    const topic=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${userId}:${message.context}`))).slice(0,32);
    const payload=await buildPushPayload({data:JSON.stringify(message),options:{ttl:86400,urgency:'high',topic}},{endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},keys);
-   const response=await fetch(subscription.endpoint,{...payload,redirect:'error',signal:AbortSignal.timeout(10000)});
+   const response=await fetch(subscription.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(10000)});
    if([404,410].includes(response.status)){await env.db.prepare('DELETE FROM mail_push_subscription WHERE id=? AND user_id=?').bind(subscription.id,userId).run();break;}
    if(!response.ok)failed=true;
   }catch{failed=true;console.error('Web Push delivery unavailable');}}

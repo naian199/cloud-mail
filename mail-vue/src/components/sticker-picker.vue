@@ -4,7 +4,7 @@
     v-model:visible="opened"
     trigger="click"
     placement="top-start"
-    :width="320"
+    :width="340"
     popper-class="sticker-picker-popover"
   >
     <template #reference
@@ -35,43 +35,98 @@
       @touchmove.passive="moveTouch"
       @click.capture="guardClick"
     >
-      <div class="picker-heading">
-        <el-tabs v-model="tab" stretch
-          ><el-tab-pane :label="t('stickersEmoji')" name="emoji" /><el-tab-pane
-            :label="t('stickersTitle')"
-            name="stickers"
-        /></el-tabs>
-        <el-button text class="picker-close" :aria-label="t('chatBack')" @click="close"
-          >×</el-button
-        >
+      <!-- One strip of sources: recent, emoji, the built-in pack, imported packs, then "add". -->
+      <div class="picker-strip">
+        <div class="strip-sources" role="tablist" :aria-label="t('stickersTitle')">
+          <button
+            v-for="item in sources"
+            :key="item.id"
+            type="button"
+            role="tab"
+            class="strip-item"
+            :class="{ active: view === item.id }"
+            :aria-selected="view === item.id"
+            :aria-label="item.label"
+            :title="item.label"
+            :data-source="item.id"
+            @click="select(item.id)"
+          >
+            <Icon v-if="item.icon" :icon="item.icon" width="20" aria-hidden="true" />
+            <span v-else aria-hidden="true">{{ item.glyph }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="strip-item"
+            :class="{ active: view === 'manage' }"
+            :aria-selected="view === 'manage'"
+            :aria-label="t('stickersAdd')"
+            :title="t('stickersAdd')"
+            data-source="manage"
+            @click="select('manage')"
+          >
+            <Icon icon="cloud-mail:plus" width="20" aria-hidden="true" />
+          </button>
+        </div>
+        <el-button text class="picker-close" :aria-label="t('chatBack')" @click="close">×</el-button>
       </div>
-      <template v-if="tab === 'emoji'">
-        <el-input
-          v-model="query"
-          clearable
-          :placeholder="t('mailChatSearch')"
-          @input="limit = 120"
-          @keydown.enter.prevent
-        />
-        <div class="picker-results" ref="results">
+
+      <el-input
+        v-if="view === 'emoji' || view === 'recent'"
+        v-model="query"
+        class="picker-search"
+        clearable
+        :placeholder="t('emojiSearch')"
+        :aria-label="t('emojiSearch')"
+        @keydown.enter.prevent
+      />
+
+      <div class="picker-results" ref="results">
+        <!-- Search: one flat list across every emoji. -->
+        <template v-if="searching">
           <div class="emoji-grid">
-            <button
-              v-for="item in filteredEmoji.slice(0, limit)"
-              :key="item.native"
-              type="button"
-              :title="item.name"
-              @click="chooseEmoji(item.native)"
-            >
+            <button v-for="item in searchResults" :key="item.native" type="button" :title="item.title" @click="chooseEmoji(item.native)">
               {{ item.native }}
             </button>
           </div>
-          <el-button v-if="filteredEmoji.length > limit" text @click="limit += 120">{{
-            t('chatOlder')
-          }}</el-button>
-        </div>
-      </template>
-      <template v-else>
-        <div class="picker-results" ref="results">
+        </template>
+
+        <template v-else-if="view === 'recent'">
+          <section v-if="recentStickers.length">
+            <h3>{{ t('stickersTitle') }}</h3>
+            <div class="sticker-grid">
+              <button
+                v-for="sticker in recentStickers"
+                :key="`${sticker.pack}:${sticker.id}`"
+                type="button"
+                :aria-label="sticker.emoji"
+                :disabled="sending || disabled"
+                @click="choose(sticker, sticker)"
+              >
+                <StickerMedia :format="sticker.source === 'public' ? 'image' : mediaFormat(sticker.format)" :max-bytes="sticker.source === 'favorite' ? FAVORITE_MAX_BYTES : undefined" :label="sticker.emoji" :load="() => loadFile(sticker, sticker)" />
+              </button>
+            </div>
+          </section>
+          <section v-if="recentEmoji.length">
+            <h3>{{ t('stickersEmoji') }}</h3>
+            <div class="emoji-grid">
+              <button v-for="native in recentEmoji" :key="native" type="button" @click="chooseEmoji(native)">{{ native }}</button>
+            </div>
+          </section>
+        </template>
+
+        <template v-else-if="view === 'emoji'">
+          <section v-for="group in emojiGroups" :key="group.id" class="emoji-section">
+            <h3>{{ t(group.label) }}</h3>
+            <div class="emoji-grid">
+              <button v-for="item in group.items" :key="item.native" type="button" :title="item.title" @click="chooseEmoji(item.native)">
+                {{ item.native }}
+              </button>
+            </div>
+          </section>
+        </template>
+
+        <template v-else-if="view === 'manage'">
           <div class="sticker-import" @keydown.enter.prevent.stop="importPack">
             <el-input
               v-model="packInput"
@@ -81,19 +136,47 @@
               :disabled="loading || sending"
             /><el-button :loading="loading" :disabled="!packInput.trim() || sending" @click="importPack">{{
               t('stickersImport')
-            }}</el-button>
+            }}</el-button
+            ><el-button
+              class="sticker-upload"
+              :disabled="sending"
+              :aria-label="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
+              :title="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
+              @click="uploadInput?.click()"
+              ><Icon icon="cloud-mail:upload" width="17" aria-hidden="true"
+            /></el-button>
+            <input ref="uploadInput" type="file" hidden accept=".webp,.tgs,.webm,image/webp,video/webm,application/x-tgsticker" multiple @change="upload" />
           </div>
-          <div class="sticker-upload-row"><el-button size="small" :disabled="sending" @click="uploadInput?.click()">{{ t('stickersUploadAction') }}</el-button><small>WebP · TGS · WebM</small><input ref="uploadInput" type="file" hidden accept=".webp,.tgs,.webm,image/webp,video/webm,application/x-tgsticker" multiple @change="upload" /></div>
-          <p v-if="!pack" class="sticker-hint">{{ t('stickersImportHint') }}</p>
+          <p class="sticker-hint">{{ t('stickersImportHint') }}</p>
+          <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
+        </template>
+
+        <template v-else-if="view === FAVORITES_ID">
+          <div class="favorites-head">
+            <h3>{{ t('stickersFavorites') }}</h3>
+            <el-button v-if="favorites.length" text size="small" class="favorites-edit" @click="editing = !editing">{{ editing ? t('stickersDone') : t('stickersManage') }}</el-button>
+          </div>
+          <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
+          <p v-if="!favorites.length" class="sticker-hint">{{ t('stickersFavoritesEmpty') }}</p>
+          <div class="sticker-grid">
+            <div v-for="sticker in favoriteStickers" :key="sticker.id" class="favorite-item">
+              <button
+                type="button"
+                :aria-label="t('stickersFavorites')"
+                :disabled="sending || disabled || editing"
+                @click="choose(sticker, favoritesPack)"
+              >
+                <StickerMedia :format="mediaFormat(sticker.format)" :max-bytes="FAVORITE_MAX_BYTES" label="❤" :load="() => loadFile(sticker, favoritesPack)" />
+              </button>
+              <button v-if="editing" type="button" class="favorite-remove" :aria-label="t('delete')" @click="removeFavorite(sticker)">×</button>
+            </div>
+          </div>
+        </template>
+
+        <template v-else>
           <p v-if="pack?.partial" class="sticker-preview-note" role="status">{{ t('stickersPublicPreview') }}</p>
           <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
-          <el-select
-            v-if="names.length"
-            v-model="activeName"
-            :aria-label="t('stickersTitle')"
-            @change="loadPack"
-            ><el-option v-for="name in names" :key="name" :value="name" :label="name"
-          /></el-select>
+          <h3 v-if="pack">{{ pack.source === 'builtin' ? t('stickersDefaultPack') : pack.name }}</h3>
           <div class="sticker-grid">
             <button
               v-for="sticker in pack?.stickers || []"
@@ -110,8 +193,9 @@
               />
             </button>
           </div>
-        </div>
-      </template>
+          <a v-if="pack?.source === 'builtin'" class="sticker-credit" href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">{{ t('stickersNotoCredit') }}</a>
+        </template>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -121,6 +205,8 @@ import { useI18n } from 'vue-i18n';
 import http from '@/axios';
 import StickerMedia from './sticker-media.vue';
 import { fileToBase64 } from '@/utils/file-utils';
+import { Icon } from '@iconify/vue';
+import { DEFAULT_PACK_ID, defaultPack, defaultStickerUrl } from './default-stickers.js';
 import {packName as normalizePackName} from '../../../shared/telegram-pack-name.mjs';
 const props = defineProps({ disabled: Boolean, compact: Boolean, dock: Object, context: String });
 const emit = defineEmits(['emoji', 'attachment', 'upload', 'visibility']);
@@ -152,41 +238,168 @@ function guardClick(event) {
     event.stopPropagation();
   }
 }
-function chooseEmoji(value) { emit('emoji', value); if (!props.compact) close(); }
 function close() {
   opened.value = false;
 }
 defineExpose({ close });
-onBeforeUnmount(() => {disposed=true;invalidate();emit('visibility', false);});
+onBeforeUnmount(() => {if(saveTimer)flushLibrary();disposed=true;invalidate();emit('visibility', false);});
+
+const FAVORITES_ID = '@favorites';
+const FAVORITE_MAX_BYTES = 2 * 1024 * 1024;
+const FORMATS = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webm: 'video/webm', tgs: 'application/x-tgsticker' };
+const mediaFormat = (format) => (['png', 'jpg', 'gif'].includes(format) ? 'image' : format);
+const RECENT_EMOJI_KEY = 'cloud-mail:recent-emoji';
+const RECENT_STICKERS_KEY = 'cloud-mail:recent-stickers';
+const FAVORITES_KEY = 'cloud-mail:sticker-favorites';
+const EMOJI_GROUPS = {
+  people: 'emojiCatPeople', nature: 'emojiCatNature', foods: 'emojiCatFoods', activity: 'emojiCatActivity',
+  places: 'emojiCatPlaces', objects: 'emojiCatObjects', symbols: 'emojiCatSymbols', flags: 'emojiCatFlags'
+};
 
 const opened = ref(false),
-  tab = ref('emoji'),
+  view = ref('emoji'),
   query = ref(''),
   emoji = ref([]),
-  limit = ref(120),
+  emojiGroups = ref([]),
   packInput = ref(''),
   activeName = ref(''),
   names = ref([]),
   pack = ref(null),
   loading = ref(false),
   sending = ref(false),
-  error = ref('');
+  error = ref(''),
+  recentEmoji = ref(readList(RECENT_EMOJI_KEY).filter((e) => typeof e === 'string' && e.length <= 16).slice(0, 32)),
+  favorites = ref(readList(FAVORITES_KEY).filter((f) => f && /^[a-f0-9]{32}$/.test(f.id) && FORMATS[f.format]).slice(0, 100)),
+  recentStickers = ref(readList(RECENT_STICKERS_KEY).filter(validRecent).slice(0, 12)),
+  editing = ref(false);
+const favoritesPack = { name: FAVORITES_ID, source: 'favorite' };
+const favoriteStickers = computed(() => favorites.value.map((f) => ({ ...f, emoji: '❤' })));
 const uploadInput=ref();
-const filteredEmoji = computed(() => {
+
+function readList(key) {
+  try { const list = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+function writeList(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+}
+function validRecent(s) {
+  return s && typeof s === 'object' && typeof s.id === 'string' && typeof s.pack === 'string'
+    && (s.pack === DEFAULT_PACK_ID || s.pack === FAVORITES_ID || /^[A-Za-z0-9_]{1,64}$/.test(s.pack))
+    && FORMATS[s.format] && ['builtin', 'public', 'telegram', 'favorite', undefined].includes(s.source)
+    && (s.source !== 'favorite' || favorites.value.some((f) => f.id === s.id));
+}
+
+const sources = computed(() => [
+  ...(recentEmoji.value.length || recentStickers.value.length ? [{ id: 'recent', icon: 'cloud-mail:clock', label: t('stickersRecent') }] : []),
+  { id: 'emoji', icon: 'cloud-mail:smile', label: t('stickersEmoji') },
+  { id: FAVORITES_ID, icon: 'cloud-mail:heart', label: t('stickersFavorites') },
+  { id: DEFAULT_PACK_ID, glyph: '✨', label: t('stickersDefaultPack') },
+  ...names.value.map((name) => ({ id: name, glyph: name[0].toUpperCase(), label: name }))
+]);
+const searching = computed(() => (view.value === 'emoji' || view.value === 'recent') && !!query.value.trim());
+const searchResults = computed(() => {
   const q = query.value.trim().toLowerCase();
-  return emoji.value.filter((e) => !q || e.name.includes(q) || e.native.includes(q));
+  return emoji.value.filter((e) => e.name.includes(q) || e.native.includes(q)).slice(0, 240);
 });
+
+function select(id) {
+  view.value = id;
+  error.value = '';
+  editing.value = false;
+  if (id !== 'emoji' && id !== 'recent' && id !== 'manage' && id !== FAVORITES_ID) {
+    activeName.value = id;
+    loadPack(id);
+  }
+}
+function chooseEmoji(value) {
+  recentEmoji.value = [value, ...recentEmoji.value.filter((e) => e !== value)].slice(0, 32);
+  writeList(RECENT_EMOJI_KEY, recentEmoji.value);
+  saveLibrary();
+  emit('emoji', value);
+  if (!props.compact) close();
+}
+function rememberSticker(sticker, from) {
+  const entry = { pack: from.name, source: from.source, id: sticker.id, emoji: sticker.emoji, format: sticker.format };
+  recentStickers.value = [entry, ...recentStickers.value.filter((s) => !(s.pack === entry.pack && s.id === entry.id))].slice(0, 12);
+  writeList(RECENT_STICKERS_KEY, recentStickers.value);
+  saveLibrary();
+}
+
+// The library (imported packs and recents) belongs to the account and is kept on the server,
+// so it follows the user to every device. localStorage only keeps a copy for a fast first paint.
+const PACKS_KEY = 'cloud-mail:sticker-packs';
+let saveTimer = null, libraryLoaded = false, libraryRequest = null;
+function applyLibrary(data) {
+  names.value = (data.packs || []).slice(0, 20);
+  recentEmoji.value = (data.recentEmoji || []).slice(0, 32);
+  favorites.value = (data.favorites || []).slice(0, 100);
+  recentStickers.value = (data.recentStickers || []).filter(validRecent).slice(0, 12);
+  writeList(FAVORITES_KEY, favorites.value);
+  writeList(PACKS_KEY, names.value);
+  writeList(RECENT_EMOJI_KEY, recentEmoji.value);
+  writeList(RECENT_STICKERS_KEY, recentStickers.value);
+}
+function libraryBody() {
+  return { packs: names.value, recentEmoji: recentEmoji.value, recentStickers: recentStickers.value };
+}
+function syncLibrary() {
+  if (libraryRequest) return libraryRequest;
+  libraryRequest = (async () => {
+    try {
+      const data = await http.get('/mail-chat/stickers/library', { noMsg: true });
+      if (disposed) return;
+      const local = libraryBody();
+      // Nothing saved on the account yet: upload what this browser already had.
+      if (!data.updatedAt && !data.favorites?.length && (local.packs.length || local.recentEmoji.length || local.recentStickers.length)) {
+        libraryLoaded = true;
+        flushLibrary();
+        return;
+      }
+      if (!saveTimer) applyLibrary(data);
+      libraryLoaded = true;
+    } catch {
+      // Offline or an older server: keep the local copy.
+    } finally {
+      libraryRequest = null;
+    }
+  })();
+  return libraryRequest;
+}
+function flushLibrary() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!libraryLoaded) return;
+  http.put('/mail-chat/stickers/library', libraryBody(), { noMsg: true }).catch(() => {});
+}
+async function removeFavorite(sticker) {
+  try {
+    const data = await http.delete(`/mail-chat/stickers/favorites/${sticker.id}`, { noMsg: true });
+    favorites.value = (data.favorites || []).slice(0, 100);
+    writeList(FAVORITES_KEY, favorites.value);
+    recentStickers.value = recentStickers.value.filter(validRecent);
+    writeList(RECENT_STICKERS_KEY, recentStickers.value);
+    if (!favorites.value.length) editing.value = false;
+  } catch {
+    error.value = 'stickersErrorNetwork';
+  }
+}
+function saveLibrary() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushLibrary, 600);
+}
+
 watch(
   opened,
   (value) => {
     emit('visibility', value);
     if (value) init();
+    else if (saveTimer) flushLibrary();
     else invalidate();
   },
   { flush: 'sync' }
 );
 watch([() => props.compact, () => props.context], close);
-watch([tab, query, activeName], () =>
+watch([view, query, activeName], () =>
   nextTick(() => {
     if (results.value) results.value.scrollTop = 0;
   })
@@ -197,55 +410,67 @@ const blobCache=new Map();
 function invalidate(){version++;pending?.abort();pending=null;loading.value=false;sending.value=false;blobCache.clear();}
 function errorKey(error){return ['stickersErrorLink','stickersErrorConfig','stickersErrorAuth','stickersErrorNotFound','stickersErrorNetwork','stickersErrorEmpty','stickersErrorPublic'].includes(error?.message)?error.message:'stickersErrorNetwork';}
 async function init() {
-  if (initialized || disposed) return;
+  const synced = syncLibrary();
+  if (initialized) {
+    if (![ 'emoji', 'recent', 'manage', FAVORITES_ID ].includes(view.value)) loadPack(view.value);
+    return;
+  }
+  if (disposed) return;
   initialized = true;
   try {
     const data = (await import('@emoji-mart/data')).default;
     if(disposed)return;
     if(!opened.value){initialized=false;return;}
-    emoji.value = Object.values(data.emojis).flatMap((e) =>
-      e.skins.map((s) => ({
-        native: s.native,
-        name: [e.name, e.id, ...(e.keywords || [])].join(' ').toLowerCase()
-      }))
-    );
-    const saved = JSON.parse(localStorage.getItem('cloud-mail:sticker-packs') || '[]');
-    names.value = Array.isArray(saved)
-      ? saved.filter((s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(s)).slice(0, 20)
-      : [];
-    if (names.value.length) {
-      activeName.value = names.value[0];
-      loadPack();
-    }
+    const entry = (e) => ({
+      native: e.skins[0].native,
+      title: e.name,
+      name: [e.name, e.id, ...(e.keywords || [])].join(' ').toLowerCase()
+    });
+    emojiGroups.value = data.categories
+      .filter((c) => EMOJI_GROUPS[c.id])
+      .map((c) => ({ id: c.id, label: EMOJI_GROUPS[c.id], items: c.emojis.map((id) => data.emojis[id]).filter(Boolean).map(entry) }));
+    emoji.value = emojiGroups.value.flatMap((g) => g.items);
+    const saved = readList(PACKS_KEY);
+    names.value = saved.filter((s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(s)).slice(0, 20);
+    await synced;
+    if(disposed)return;
+    // Open on what was used last; with no history yet, the emoji list.
+    if (recentEmoji.value.length || recentStickers.value.length) view.value = 'recent';
   } catch {
     error.value = 'stickersError';
   }
 }
 async function loadPack(value=activeName.value) {
+  if(value===DEFAULT_PACK_ID){++version;pending?.abort();pending=null;loading.value=false;error.value='';pack.value=defaultPack;activeName.value=DEFAULT_PACK_ID;blobCache.clear();return defaultPack;}
   let name;try{name=normalizePackName(value);}catch{error.value='stickersErrorLink';return null;}
+  if(pack.value?.name===name&&!error.value)return pack.value;
   const current=++version;pending?.abort();pending=new AbortController();
-  loading.value=true;error.value='';
+  loading.value=true;error.value='';pack.value=null;
   try{
     const data=await http.get('/mail-chat/stickers/pack',{params:{name},signal:pending.signal,noMsg:true,timeout:35000});
     if(current!==version)return null;
     pack.value=data;activeName.value=data.name;blobCache.clear();return data;
-  }catch(failure){if(current===version){error.value=errorKey(failure);if(pack.value)activeName.value=pack.value.name;}return null;}
+  }catch(failure){if(current===version)error.value=errorKey(failure);return null;}
   finally{if(current===version){loading.value=false;pending=null;}}
 }
 async function importPack(){
   if(loading.value||sending.value)return;
   const data=await loadPack(packInput.value);if(!data)return;
   names.value=[data.name,...names.value.filter(name=>name.toLowerCase()!==data.name.toLowerCase())].slice(0,20);
-  try{localStorage.setItem('cloud-mail:sticker-packs',JSON.stringify(names.value));}catch{}
+  writeList(PACKS_KEY,names.value);
+  saveLibrary();
   packInput.value='';
+  view.value=data.name;
 }
-async function loadFile(sticker) {
-  const name=pack.value?.name;if(!name)throw Error('stickersErrorNetwork');
+// `from` names the sticker's pack; recent stickers carry their own, the open pack is the default.
+async function loadFile(sticker, from = pack.value) {
+  const name=from?.name||from?.pack;if(!name)throw Error('stickersErrorNetwork');
   const key=`${name}:${sticker.id}`;if(blobCache.has(key))return blobCache.get(key);
   const current=version;
-  const url = new URL(`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/file`, location.origin);
-  url.search = new URLSearchParams({ name, id: sticker.id });
-  const response = await fetch(url, {
+  const builtin=from.source==='builtin',favorite=from.source==='favorite';
+  const url = new URL(builtin?defaultStickerUrl(sticker.id):favorite?`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/favorites/${sticker.id}`:`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/file`, location.origin);
+  if(!builtin&&!favorite)url.search = new URLSearchParams({ name, id: sticker.id });
+  const response = await fetch(url, builtin?{}:{
     headers: { Authorization: localStorage.getItem('token') || '' }
   });
   if (response.headers.get('content-type')?.includes('application/json')) {
@@ -255,13 +480,15 @@ async function loadFile(sticker) {
   const blob=await response.blob();if(current===version){blobCache.set(key,blob);if(blobCache.size>24)blobCache.delete(blobCache.keys().next().value);}
   return blob;
 }
-async function choose(sticker) {
+async function choose(sticker, recent) {
   if (sending.value || props.disabled) return;
+  const from = recent ? { name: recent.pack ?? recent.name, source: recent.source } : pack.value;
+  if (!from) return;
   sending.value = true;
-  const current=version,context=props.context,source=pack.value?.source;
+  const current=version,context=props.context,source=from.source;
   error.value = '';
   try {
-    const blob = await loadFile(sticker);
+    const blob = await loadFile(sticker, from);
     if(current!==version||context!==props.context||props.disabled)return;
     const content=await fileToBase64(blob);
     if(current!==version||context!==props.context||props.disabled)return;
@@ -269,14 +496,10 @@ async function choose(sticker) {
     emit('attachment', {
       filename: `sticker.${format}`,
       size: blob.size,
-      contentType:
-        source==='public'?blob.type:sticker.format === 'webp'
-          ? 'image/webp'
-          : sticker.format === 'webm'
-            ? 'video/webm'
-            : 'application/x-tgsticker',
+      contentType: source==='public' ? blob.type : FORMATS[sticker.format] || 'application/x-tgsticker',
       content
     });
+    rememberSticker(sticker, from);
     opened.value = false;
   } catch(failure) {
     if(current===version)error.value=errorKey(failure);
@@ -309,23 +532,79 @@ function upload(event) {
   border-top: 1px solid var(--el-border-color-light);
   margin-top: 6px;
 }
-.picker-heading {
+.picker-strip {
   display: flex;
   flex-shrink: 0;
-  gap: 6px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
 }
-.picker-heading .el-tabs {
+.strip-sources {
+  display: flex;
   flex: 1;
   min-width: 0;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.picker-heading .picker-close {
+.strip-sources::-webkit-scrollbar { display: none; }
+.favorites-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.favorites-head .favorites-edit { min-height: 26px; height: 26px; padding: 0 8px; font-size: 12px; line-height: 1; }
+.favorites-head h3 { margin: 0; }
+.favorite-item { position: relative; display: grid; }
+.favorite-item > button:first-child { width: 100%; }
+.favorite-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  color: #fff;
+  background: var(--el-color-danger);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+.strip-item {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--el-text-color-secondary);
+  font-size: 19px;
+  font-weight: 600;
+}
+.strip-item span { font-size: 17px; line-height: 1; }
+.strip-item.active {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+.strip-item:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: -2px; }
+.picker-close {
+  flex: none;
   font-size: 22px;
   padding: 8px;
 }
-.sticker-picker > .el-input {
+.picker-search {
   flex-shrink: 0;
-  margin-bottom: 4px;
+  margin: 8px 0 2px;
 }
 .picker-results {
   flex: 1;
@@ -336,19 +615,25 @@ function upload(event) {
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
+.emoji-section { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+h3 {
+  margin: 10px 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+}
 .emoji-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding-top: 8px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 button {
   border: 0;
   background: transparent;
   color: inherit;
   cursor: pointer;
-  min-height: 40px;
-  font-size: 25px;
-  padding: 3px;
+  min-height: 38px;
+  font-size: 24px;
+  padding: 2px;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -361,34 +646,27 @@ button:hover {
 .sticker-import {
   display: flex;
   gap: 5px;
+  margin-top: 10px;
 }
-.sticker-import>.el-button{font-size:13px;padding:8px 12px;flex-shrink:0;min-height:32px;background:var(--el-color-primary);color:var(--el-color-white);border-radius:6px;}
-.sticker-upload-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
-.sticker-upload-row .el-button{font-size:12px;padding:6px 10px;border:1px solid var(--el-border-color);border-radius:6px;background:var(--el-fill-color-light);}
-.sticker-upload-row small,.sticker-hint{color:var(--el-text-color-secondary);font-size:11px;}
+.sticker-import>.el-button{font-size:13px;padding:8px 12px;flex-shrink:0;min-height:32px;margin:0;background:var(--el-color-primary);color:var(--el-color-white);border-radius:6px;}
+.sticker-import>.el-button.sticker-upload{width:32px;padding:0;color:var(--el-text-color-regular);background:var(--el-fill-color-light);border:1px solid var(--el-border-color);}
+.sticker-import>.el-button.sticker-upload:hover{color:var(--el-color-primary);}
+.sticker-hint{color:var(--el-text-color-secondary);font-size:11px;margin:8px 0 0;}
 .sticker-preview-note{color:var(--el-color-warning);}
 .sticker-error{color:var(--el-color-danger);}
+.sticker-credit{display:block;margin:6px 2px 2px;font-size:11px;color:var(--el-text-color-secondary);text-decoration:none;}
+.sticker-credit:hover{color:var(--el-color-primary);text-decoration:underline;}
 .sticker-import .el-input {
   min-width: 0;
 }
-.upload-sticker {
-  display: block;
-  padding: 10px 0;
-  color: var(--el-color-primary);
-  cursor: pointer;
-}
-input[type='file'] {
-  width: 100%;
-  font-size: 12px;
-}
 .sticker-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.sticker-grid>button{display:grid;place-items:center;min-width:0;min-height:82px;padding:3px;}
+.sticker-grid>button,.favorite-item>button:first-child{display:grid;place-items:center;min-width:0;min-height:74px;padding:3px;}
 .sticker-grid :deep(.sticker-media) {
-  width: 76px;
-  height: 76px;
+  width: 66px;
+  height: 66px;
   overflow:hidden;
 }
 p {

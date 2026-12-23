@@ -679,6 +679,7 @@ function handleList(list) {
 
 function refresh() {
   emit('refresh-before')
+  uiStore.accountReload++
   if (props.skeleton) {
     scrollbarRef.value.setScrollTop(0)
   }

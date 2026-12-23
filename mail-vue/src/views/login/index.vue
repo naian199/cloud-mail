@@ -1,5 +1,5 @@
 <template>
-  <div id="login-box" :class="{'auth-dark':uiStore.dark}"  v-loading="oauthLoading" :element-loading-text="$t('loginBtn')">
+  <div id="login-box" class="night-post night-post-auth" :class="{'auth-dark':uiStore.dark}"  v-loading="oauthLoading" :element-loading-text="$t('loginBtn')">
     <div class="auth-background" v-if="background" :style="background" aria-hidden="true"></div>
     <header class="auth-header"><a class="auth-wordmark" href="/login"><img src="/mail-brand.svg" alt="" width="30" height="30"><span>{{ settingStore.settings.title }}</span></a><LanguageSelect class="login-language" /></header>
     <main class="form-wrapper">
