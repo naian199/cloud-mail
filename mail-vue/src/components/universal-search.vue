@@ -113,7 +113,7 @@ onBeforeUnmount(()=>{disposed=true;sequence++;clearTimeout(timer);clearTimeout(i
 h3 { font-size:12px; color:var(--el-color-primary); font-weight:500; margin:16px 8px 5px; }
 .omni-row { display:flex; gap:10px; align-items:center; width:100%; padding:10px 8px; border:0; border-radius:8px; background:transparent; color:var(--el-text-color-primary); text-align:start; font:inherit; cursor:pointer; }
 .omni-row:hover,.omni-row:focus-visible { background:var(--el-fill-color-light); }.omni-row:focus-visible,.search-back:focus-visible { outline:2px solid var(--el-color-primary);outline-offset:-2px; }
-.omni-row>span,.omni-person>span { flex:1;min-width:0;display:grid;gap:3px; }.omni-row strong,.omni-person strong { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.omni-row>span:not(.user-avatar),.omni-person>span:not(.user-avatar) { flex:1;min-width:0;display:grid;gap:3px; }.omni-row strong,.omni-person strong { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 small { font-size:11px; color:var(--el-text-color-secondary); overflow-wrap:anywhere; }.omni-message p { margin:2px 0; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .omni-row>svg { flex-shrink:0; }.omni-person { display:flex;align-items:center;gap:8px;padding:8px; }.omni-person :deep(.el-button) { padding:4px; max-width:90px; height:auto; white-space:normal; font-size:11px; }
 .omni-more,.omni-error button { border:0; background:transparent; color:var(--el-color-primary); padding:8px; cursor:pointer; font:inherit; font-size:12px; }

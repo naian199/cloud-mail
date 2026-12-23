@@ -174,4 +174,14 @@ test.describe('redesigned site', () => {
       await expect(page).toHaveURL(/\/chat$/);
     }
   });
+
+  test('the All tab searches like the other chat tabs; search results keep round-sized avatars', async ({ page }) => {
+    await open(page, '/chat');
+    await page.locator('.chat-all .universal-search input').fill('palmer');
+    const avatar = page.locator('.chat-all .omni-results .user-avatar').first();
+    await expect(avatar).toBeVisible();
+    expect(await avatar.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(32);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.chat-all .all-entry').first()).toBeVisible();
+  });
 });

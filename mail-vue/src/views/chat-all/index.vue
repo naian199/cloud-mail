@@ -1,9 +1,13 @@
 <template>
-  <div class="chat-all">
-    <aside class="all-list">
-      <ConversationCategories kind="all" :account-id="accountId" />
-      <div class="all-mailbox" :title="mailbox">{{ mailbox }}</div>
-      <div class="all-entries" v-loading="loading && !loaded">
+  <div class="chat-all" :class="{ 'sidebar-collapsed': collapsed }">
+    <aside id="conversation-sidebar" class="all-list">
+      <div class="all-controls">
+        <ConversationSidebarTools @toggle="search?.close()" @search="search?.focus()" />
+        <UniversalSearch v-show="!collapsed" ref="search" :account-id="accountId" @active="searching = $event" @action="searchAction" />
+      </div>
+      <ConversationCategories v-show="!searching" kind="all" :account-id="accountId" />
+      <div v-show="!searching && !collapsed" class="all-mailbox" :title="mailbox">{{ mailbox }}</div>
+      <div v-show="!searching" class="all-entries" v-loading="loading && !loaded">
         <ListState :state="error" :retrying="loading" @retry="load(true)" />
         <button v-for="item in view.invites" :key="'i' + item.id" type="button" class="all-entry all-invite" :data-all="item.id" @click="openItem(item)">
           <span class="all-avatar">{{ symbol(item) }}</span>
@@ -21,17 +25,22 @@
         <el-empty v-if="loaded && !error && !view.items.length && !view.invites.length" :description="t('chatAllEmpty')" :image-size="70" />
         <el-button v-if="hasMore" class="all-more" text :loading="loading" @click="more">{{ t('mailChatMoreConversations') }}</el-button>
       </div>
+      <ConversationResize />
     </aside>
     <div class="all-pane"><el-empty :description="t('mailChatChoose')" /></div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ConversationCategories from '@/components/conversation-categories.vue';
 import ListState from '@/components/list-state.vue';
+import UniversalSearch from '@/components/universal-search.vue';
+import ConversationResize from '@/components/conversation-resize.vue';
+import ConversationSidebarTools from '@/components/conversation-sidebar-tools.vue';
+import { useConversationSidebar } from '@/composables/use-conversation-sidebar';
 import { mailConversations } from '@/request/mail-chat';
 import { listRooms } from '@/request/rooms';
 import { useAccountStore } from '@/store/account';
@@ -49,6 +58,14 @@ const mailbox = computed(() => accounts.currentAccount?.email || user.user.accou
 const direct = ref([]), rooms = ref([]), hasMore = ref(false), loading = ref(false), loaded = ref(false), error = ref('');
 const view = computed(() => mergeChats({ direct: direct.value, directHasMore: hasMore.value, rooms: rooms.value }));
 let generation = 0;
+const { collapsed } = useConversationSidebar();
+const search = ref(null), searching = ref(false);
+// Composing and contacts live on the direct-chat page; search hands them over there.
+function searchAction({ id, email }) {
+  if (id === 'mail') router.push({ path: '/mail-chat', query: { compose: '1', ...(email ? { to: email } : {}) } });
+  else if (id === 'contacts') router.push({ path: '/mail-chat', query: { contacts: '1' } });
+}
+watch(accountId, () => { direct.value = []; loaded.value = false; hasMore.value = false; load(); });
 
 async function load() {
   const mine = ++generation, account = accountId.value;
@@ -100,7 +117,11 @@ load();
 
 <style scoped>
 .chat-all { display:flex; height:100%; min-height:0; }
-.all-list { display:flex; flex-direction:column; width:var(--conversation-width, 300px); min-width:0; flex-shrink:0; border-inline-end:1px solid var(--el-border-color); background:var(--el-bg-color); }
+.all-list { position:relative; display:flex; flex-direction:column; width:var(--conversation-width, 300px); min-width:0; flex-shrink:0; border-inline-end:1px solid var(--el-border-color); background:var(--el-bg-color); }
+.all-controls { position:relative; flex-shrink:0; padding-top:10px; min-height:52px; }
+.sidebar-collapsed .all-copy, .sidebar-collapsed .all-meta { display:none; }
+.sidebar-collapsed .all-entry { justify-content:center; padding:6px; }
+.sidebar-collapsed .all-entries { padding-inline:2px; }
 .all-mailbox { padding:8px 14px 2px; font-size:11px; color:var(--el-text-color-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .all-entries { flex:1; min-height:0; overflow-y:auto; padding:4px 6px 12px; }
 .all-entry { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; border-radius:12px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
