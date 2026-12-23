@@ -209,58 +209,6 @@ const cloudFile = {
 		return { preview: 'ready' };
 	},
 
-	async list(c, query = {}) {
-		const userId = userContext.getUserId(c);
-		const where = ['u.user_id = ?'];
-		const binds = [userId];
-		const q = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
-		if (q) {
-			where.push("f.filename LIKE ? ESCAPE '\\'");
-			binds.push(`%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`);
-		}
-		if (query.category && CATEGORIES[query.category]) {
-			where.push('f.category = ?');
-			binds.push(query.category);
-		}
-		if (['uploaded', 'viewed', 'downloaded'].includes(query.mark)) where.push(`u.${query.mark} = 1`);
-		const order = { name: 'f.filename COLLATE NOCASE ASC', size: 'f.size DESC', recent: 'u.last_access DESC' }[query.sort] || 'u.last_access DESC';
-		const page = Math.max(1, Math.min(1000, Number(query.page) || 1));
-		const size = 30;
-		const { results } = await c.env.db
-			.prepare(
-				`SELECT f.file_id, f.filename, f.size, f.mime_type, f.category, f.status, f.preview_key, f.preview_status, f.preview_until, f.create_time,
-          u.uploaded, u.viewed, u.downloaded, u.last_access
-        FROM user_file u JOIN cloud_file f ON f.file_id = u.file_id
-        WHERE ${where.join(' AND ')} ORDER BY ${order}, f.file_id DESC LIMIT ? OFFSET ?`
-			)
-			.bind(...binds, size + 1, (page - 1) * size)
-			.all();
-		const at = now();
-		return {
-			hasMore: results.length > size,
-			list: results.slice(0, size).map((f) => ({
-				fileId: f.file_id,
-				filename: f.filename,
-				size: f.size,
-				mimeType: f.mime_type,
-				category: f.category,
-				status: f.status,
-				preview: this.previewState(f, at),
-				uploaded: !!f.uploaded,
-				viewed: !!f.viewed,
-				downloaded: !!f.downloaded,
-				lastAccess: f.last_access,
-				createTime: f.create_time
-			}))
-		};
-	},
-
-	// Removes the user's own library entry only: other users' entries, message links and the
-	// remote original stay.
-	async removeEntry(c, rawId) {
-		await c.env.db.prepare('DELETE FROM user_file WHERE user_id = ? AND file_id = ?').bind(userContext.getUserId(c), positiveId(rawId)).run();
-	},
-
 	// Hourly: drop previews 7 days after upload, and give up on uploads stuck for a day.
 	async cleanup(c) {
 		const at = now();

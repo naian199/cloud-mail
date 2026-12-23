@@ -4,7 +4,7 @@ import path from 'node:path';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
-// Large attachments and "My files", against the local CostAction mock (see server.mjs).
+// Large attachments in chats, against the local CostAction mock (see server.mjs).
 // Official download pages are intercepted so nothing leaves the machine.
 test.beforeAll(() => putSetting({ costactionStatus: 0 }));
 
@@ -27,29 +27,6 @@ test('the chat card shows the preview and opens the official download page', asy
   await popup.close();
 });
 
-test('My files: search, filters, preview marks it viewed, and removing an entry', async ({ page }) => {
-  await blockOfficial(page);
-  await open(page, '/files');
-  const row = page.locator('.file-row').filter({ hasText: 'holiday-photo.jpg' });
-  await expect(row).toBeVisible();
-  await expect(row.locator('.tag')).toContainText(['Uploaded by me']);
-  await page.getByRole('button', { name: 'Audio' }).click();
-  await expect(page.locator('.files-empty')).toContainText('No matching files');
-  await page.getByRole('button', { name: 'Images' }).click();
-  await expect(row).toBeVisible();
-  await page.getByPlaceholder('Search by name').fill('nothing-like-this');
-  await expect(page.locator('.files-empty')).toBeVisible();
-  await page.getByPlaceholder('Search by name').fill('holiday');
-  await expect(row).toBeVisible();
-  // Opening the preview on purpose adds the "Viewed" mark.
-  await row.locator('button.file-thumb').click();
-  await expect(page.locator('.el-image-viewer__wrapper')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.reload();
-  await page.locator('.layout').waitFor();
-  await expect(page.locator('.file-row').filter({ hasText: 'holiday-photo.jpg' }).locator('.tag')).toContainText(['Uploaded by me', 'Viewed']);
-});
-
 test('the browser sends file data straight to the upload host, without a preflight', async ({ page }, testInfo) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'cloud-mail-direct-'));
   const name = `big-video-${testInfo.project.name}-${testInfo.repeatEachIndex}.mp4`;
@@ -62,8 +39,6 @@ test('the browser sends file data straight to the upload host, without a preflig
   // when the browser sends a plain form post.
   // Once verified, only the size the storage program confirmed is shown.
   await expect(upload.locator('small')).toHaveText('2 MB', { timeout: 30000 });
-  await open(page, '/files');
-  await expect(page.locator('.file-row').filter({ hasText: name })).toBeVisible();
 });
 
 // A minimal valid two-page PDF, built with correct cross-reference offsets. `cjk` uses a
@@ -94,7 +69,7 @@ function twoPagePdf({ cjk = false } = {}) {
   return Buffer.from(out, 'latin1');
 }
 
-test('a PDF gets a preview of its first pages, shown in My files', async ({ page }, testInfo) => {
+test('a PDF gets a preview of its first pages', async ({ page }, testInfo) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'cloud-mail-pdf-'));
   const name = `report-${testInfo.project.name}-${testInfo.repeatEachIndex}.pdf`;
   const pdf = path.join(dir, name);
@@ -106,12 +81,6 @@ test('a PDF gets a preview of its first pages, shown in My files', async ({ page
   const upload = page.locator('.large-upload').filter({ hasText: name });
   await expect(upload.locator('small')).toHaveText(/^[\d.]+ (B|KB)$/, { timeout: 30000 });
   expect((await stored).status()).toBe(200);
-  await open(page, '/files');
-  const row = page.locator('.file-row').filter({ hasText: name });
-  await expect(row.locator('button.file-thumb img')).toBeVisible();
-  const size = await row.locator('button.file-thumb img').evaluate((img) => [img.naturalWidth, img.naturalHeight]);
-  expect(size[0]).toBe(480);
-  expect(size[1]).toBeGreaterThan(1000); // two pages stacked
 });
 
 test('a Chinese PDF loads its CMap from this site and still gets a preview; a broken PDF does not stop the upload', async ({ page }, testInfo) => {
@@ -133,7 +102,7 @@ test('a Chinese PDF loads its CMap from this site and still gets a preview; a br
   }
 });
 
-test('any file chosen in an internal chat goes to CostAction, whatever its size, and lands in My files', async ({ page }) => {
+test('any file chosen in an internal chat goes to CostAction, whatever its size', async ({ page }) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'cloud-mail-files-'));
   const big = path.join(dir, 'report-archive.zip');
   writeFileSync(big, Buffer.alloc(20 * 1024, 7));
@@ -143,14 +112,7 @@ test('any file chosen in an internal chat goes to CostAction, whatever its size,
   await expect(upload.locator('small')).toHaveText(/^[\d.]+ KB$/, { timeout: 30000 });
   // It did not take the ordinary attachment path.
   await expect(page.locator('.composer .chosen-file')).toHaveCount(0);
-  // Discarding the draft keeps the uploaded file in the library.
+  // Discarding the draft removes it from the composer.
   await upload.getByRole('button', { name: 'Cancel' }).click();
   await expect(upload).toHaveCount(0);
-  await open(page, '/files');
-  const row = page.locator('.file-row').filter({ hasText: 'report-archive.zip' });
-  await expect(row).toBeVisible();
-  page.once('dialog', () => {});
-  await row.getByRole('button', { name: /^Remove/ }).click();
-  await page.locator('.el-message-box').getByRole('button', { name: /OK|Confirm/ }).click();
-  await expect(row).toHaveCount(0);
 });

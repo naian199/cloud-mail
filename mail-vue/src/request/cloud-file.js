@@ -1,11 +1,9 @@
 import http from '@/axios/index.js';
 
-// Personal document library and CostAction file access. Originals are never served by this
+// CostAction file access for files shared in chats. Originals are never served by this
 // site: downloads open the official share page the server returns.
-export const cloudFileList = (params) => http.get('/cloud-file/list', { params });
 export const cloudFileDownload = (fileId) => http.post(`/cloud-file/${fileId}/download`, {}, { noMsg: true });
 export const cloudFileView = (fileId) => http.post(`/cloud-file/${fileId}/view`, {}, { noMsg: true });
-export const cloudFileRemove = (fileId) => http.delete(`/cloud-file/${fileId}`);
 export const cloudFilePutPreview = (fileId, blob) =>
   http.put(`/cloud-file/${fileId}/preview`, blob, { noMsg: true, headers: { 'Content-Type': blob.type } });
 

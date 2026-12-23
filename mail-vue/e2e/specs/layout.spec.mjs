@@ -1,6 +1,6 @@
 import { test, expect, open, isPhone } from '../fixtures.mjs';
 
-for (const path of ['/mail-chat', '/inbox', '/admin', '/apps/review', '/invite-code', '/settings', '/system-settings', '/all-users', '/role', '/analysis', '/all-mail']) {
+for (const path of ['/mail-chat', '/inbox', '/admin', '/invite-code', '/settings', '/system-settings', '/all-users', '/role', '/analysis', '/all-mail']) {
   test(`no horizontal page scroll on ${path}`, async ({ page }) => {
     await open(page, path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -28,8 +28,8 @@ for (const width of [1920, 962]) {
 test('phones navigate with the tab bar', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'desktop uses the rail');
   await open(page, '/inbox');
-  await page.locator('.site-tabbar [data-nav="files"]').click();
-  await expect(page).toHaveURL(/\/files$/);
+  await page.locator('.site-tabbar [data-nav="chat"]').click();
+  await expect(page).toHaveURL(/\/chat$/);
 });
 
 test('administrators access management pages from the workspace on desktop and phone', async ({ page }, testInfo) => {
@@ -52,12 +52,12 @@ test('administrators access management pages from the workspace on desktop and p
   await expect(page).toHaveURL(/\/all-users$/);
   if (isPhone(testInfo)) {
     await page.locator('.admin-mobile-menu button').click();
-    await page.locator('.el-dropdown-menu__item:visible').filter({ hasText: 'Review apps' }).click();
+    await page.locator('.el-dropdown-menu__item:visible').filter({ hasText: 'All Mail' }).click();
   } else {
-    await page.locator('.admin-page-link[href="/apps/review"]').click();
+    await page.locator('.admin-page-link[href="/all-mail"]').click();
   }
-  await expect(page).toHaveURL(/\/apps\/review$/);
-  await expect(page.locator('.review-heading h1')).toBeVisible();
+  await expect(page).toHaveURL(/\/all-mail$/);
+  await expect(page.locator('.review-item').first()).toBeVisible();
   await page.locator('.admin-home-link').click();
   await expect(page).toHaveURL(/\/admin$/);
 });

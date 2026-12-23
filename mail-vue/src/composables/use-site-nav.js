@@ -8,8 +8,6 @@ import { useAccountStore } from '@/store/account';
 // bar always agree on what is active. Mail keeps its own entry and unread count on both.
 export const SECTIONS = {
   chat: ['chat-all', 'mail-chat', 'rooms'],
-  store: ['apps', 'app-detail', 'app-publish'],
-  files: ['files'],
   mail: ['external-mail', 'email', 'content', 'send', 'draft', 'star'],
   me: ['me', 'setting']
 };

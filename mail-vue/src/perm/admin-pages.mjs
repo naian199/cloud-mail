@@ -12,7 +12,6 @@ export const adminSections = [
     id: 'content',
     label: 'adminContent',
     pages: [
-      { name: 'app-review', label: 'appReviewTitle', icon: 'shield', permission: 'app:review' },
       { name: 'all-email', label: 'allMail', icon: 'external-mail', permission: 'all-email:query' }
     ]
   },

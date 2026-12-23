@@ -71,24 +71,6 @@ const routes = [
                 }
             },
             {
-                path: '/files',
-                name: 'files',
-                component: () => import('@/views/files/index.vue'),
-                meta: { title: 'cloudFileTitle', name: 'files', menu: true }
-            },
-            {
-                path: '/apps',
-                name: 'apps',
-                component: () => import('@/views/apps/index.vue'),
-                meta: { title: 'navStore', name: 'apps', menu: true }
-            },
-            {
-                path: '/apps/:id(\\d+)',
-                name: 'app-detail',
-                component: () => import('@/views/apps/detail.vue'),
-                meta: { title: 'navStore', name: 'app-detail', menu: false }
-            },
-            {
                 path: '/me',
                 name: 'me',
                 component: () => import('@/views/me/index.vue'),
@@ -117,6 +99,9 @@ const routes = [
         name: 'test',
         component: () => import('@/views/test/index.vue')
     },
+    // The app store and My files were removed: old addresses and shared links go to the chat.
+    { path: '/apps/:pathMatch(.*)*', redirect: '/chat' },
+    { path: '/files', redirect: '/chat' },
     {
         path: '/:pathMatch(.*)*',
         name: '404',

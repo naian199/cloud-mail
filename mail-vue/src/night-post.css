@@ -171,8 +171,7 @@ html.dark .night-post .rooms {
 .layout.night-post .empty-room { display: grid; place-items: center; }
 .layout.phone-shell.night-post .rooms .empty-room { display: none; }
 .layout.night-post :is(.contact,.room-entry).selected,
-.layout.night-post .mail-tab.active,
-.layout.night-post .files-page .chip.active {
+.layout.night-post .mail-tab.active {
   background: var(--post-selected);
   color: var(--post-selected-ink);
 }
@@ -187,7 +186,7 @@ html.dark .night-post .rooms {
   border: 1px solid var(--post-line);
   border-radius: 14px;
 }
-.night-post :is(.me-page,.files-page) { background: var(--post-card); }
+.night-post .me-page { background: var(--post-card); }
 .night-post .me-page .me-group { border-color: var(--post-line); border-radius: 16px; }
 
 /* Use the prototype's airmail stripe and warm palette without bringing over

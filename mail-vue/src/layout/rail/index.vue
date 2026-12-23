@@ -49,8 +49,6 @@ const settings = useSettingStore().settings;
 const { section, unread } = useSiteNav();
 const primary = computed(() => [
   { id: 'chat', to: '/chat', icon: 'cloud-mail:chat', label: 'navChat', count: unread.value.chat },
-  { id: 'store', to: '/apps', icon: 'cloud-mail:store', label: 'navStoreShort', count: 0 },
-  { id: 'files', to: '/files', icon: 'cloud-mail:folder', label: 'navFilesShort', count: 0 }
 ]);
 </script>
 

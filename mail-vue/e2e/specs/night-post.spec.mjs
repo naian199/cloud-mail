@@ -10,7 +10,7 @@ test('Night Post keeps login available and fits the viewport', async ({ context 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('Night Post skins the workspaces without hiding mail, files or conversations', async ({ page }, testInfo) => {
+test('Night Post skins the workspaces without hiding mail or conversations', async ({ page }, testInfo) => {
   await open(page, '/mail-chat');
   const shell = page.locator('.layout.night-post');
   const nav = shell.locator(isPhone(testInfo) ? '.site-tabbar' : '.site-rail');
@@ -22,8 +22,6 @@ test('Night Post skins the workspaces without hiding mail, files or conversation
   await nav.locator('[data-nav="mail"]').click();
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(nav.locator('[data-nav="mail"]')).toHaveAttribute('aria-current', 'page');
-  await nav.locator('[data-nav="files"]').click();
-  await expect(page.locator('.files-page')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await nav.locator('[data-nav="me"]').click();
   await page.locator('[data-me="theme"]').click();
