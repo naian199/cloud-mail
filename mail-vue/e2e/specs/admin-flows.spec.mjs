@@ -1,7 +1,7 @@
 import { test, expect, open, isPhone } from '../fixtures.mjs';
 import { API, BASE, PEER, PASSWORD } from '../env.mjs';
 
-// Everyday admin tasks: open a user's details and come back, review an app and come back, switch
+// Everyday admin tasks: open a user's details and come back, switch
 // settings categories and return to the admin home. Plus who may open what. Local test data only.
 
 const json = (r) => r.json();
@@ -38,28 +38,6 @@ test.describe('admin flows', () => {
     expect(withUser).toMatch(/q=palmer/);
   });
 
-  test('open a pending app and its versions, go to the app, come back to the same place', async ({ page }, testInfo) => {
-    const admin = as(await token('owner@example.com'));
-    const files = (await admin('GET', '/app-publish/files')).data;
-    const name = `Queue ${testInfo.project.name} ${Date.now()}`;
-    const { appId } = (await admin('POST', '/app-publish', { name })).data;
-    await admin('POST', `/app-publish/${appId}/versions`, { version: '1.0', platform: 'android', fileId: files[0].fileId });
-    await admin('POST', `/app-publish/${appId}/submit`);
-
-    await open(page, '/apps/review');
-    await page.locator('.review-filters input').first().fill(name);
-    await expect(page).toHaveURL(/[?&]q=/);
-    const item = page.locator(`[data-review="${appId}"]`);
-    await item.locator('button', { hasText: /版本|Versions/ }).click();
-    await expect(item.locator('.versions li')).toHaveCount(1);
-    await expect(page).toHaveURL(new RegExp(`[?&]open=${appId}`));
-    await item.locator('a').first().click();
-    await expect(page).toHaveURL(new RegExp(`/apps/${appId}$`));
-    await page.goBack();
-    await expect(page.locator('.review-filters input').first()).toHaveValue(name);
-    await expect(page.locator(`[data-review="${appId}"] .versions li`)).toHaveCount(1);
-  });
-
   test('switch settings category, go to the admin home, come back to the same category', async ({ page }) => {
     await open(page, '/system-settings');
     const categories = page.locator('.settings-navigation button');
@@ -76,7 +54,7 @@ test.describe('admin flows', () => {
 
   test('admin pages stay within the phone width and show the current module', async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'phone layout');
-    for (const path of ['/admin', '/all-users', '/all-mail', '/apps/review', '/role', '/invite-code', '/system-settings', '/analysis']) {
+    for (const path of ['/admin', '/all-users', '/all-mail', '/role', '/invite-code', '/system-settings', '/analysis']) {
       await open(page, path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
       await expect(page.locator('.admin-navigation')).toBeVisible();
@@ -89,7 +67,7 @@ test.describe('admin access scope', () => {
 
   test('ordinary users get no admin pages or admin data', async ({ browser }) => {
     const peer = as(await token(PEER));
-    for (const path of ['/user/list?num=1&size=10', '/setting/query', '/allEmail/conversations', '/role/list', '/regKey/list', '/app-review/queue']) {
+    for (const path of ['/user/list?num=1&size=10', '/setting/query', '/allEmail/conversations', '/role/list', '/regKey/list']) {
       expect((await peer('GET', path)).code).toBe(403);
     }
     const context = await browser.newContext({ serviceWorkers: 'block' });
@@ -114,7 +92,7 @@ test.describe('admin access scope', () => {
 
     const scoped = as(await token(email));
     expect((await scoped('GET', '/user/list?num=1&size=10')).code).toBe(200);
-    for (const path of ['/setting/query', '/allEmail/conversations', '/role/list', '/app-review/queue']) {
+    for (const path of ['/setting/query', '/allEmail/conversations', '/role/list']) {
       expect((await scoped('GET', path)).code).toBe(403);
     }
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });

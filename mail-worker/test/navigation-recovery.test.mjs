@@ -23,7 +23,7 @@ test('permission changes add newly available administration routes and remove ol
  syncPermissionRoutes(router,['user:query','analysis:query']);assert(routes.has('analysis'));
  const removed=syncPermissionRoutes(router,['analysis:query']);assert(removed.includes('user'));assert(!routes.has('user'));
  syncPermissionRoutes(router,['*']);assert(routes.has('sys-setting'));assert(routes.has('reg-key'));assert(routes.has('all-email'));
- syncPermissionRoutes(router,['app:publish']);assert(!routes.has('admin'));assert(routes.has('app-publish'));
- syncPermissionRoutes(router,['app:review']);assert(routes.has('admin'));assert(routes.has('app-review'));
+ // Permissions of the removed app store open nothing, even while a role still carries them.
+ syncPermissionRoutes(router,['app:publish','app:review']);assert.equal(routes.size,0);
  syncPermissionRoutes(router,[]);assert.equal(routes.size,0);
 });

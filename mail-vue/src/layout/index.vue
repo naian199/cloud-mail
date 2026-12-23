@@ -40,7 +40,7 @@ const chatRoute = computed(() => ['chat-all', 'mail-chat', 'external-mail', 'roo
 const mailSection = computed(() => sectionOf(route.name) === 'mail');
 const adminSection = computed(() => isAdminRoute(route.name));
 // Pages that draw their own title bar.
-const ownHeader = computed(() => ['apps', 'app-detail', 'app-publish', 'me'].includes(route.name));
+const ownHeader = computed(() => ['me'].includes(route.name));
 const mailTabs = computed(() => mailSection.value && !(phone.value && route.name === 'content'));
 const pageHeader = computed(() => !chatRoute.value && !ownHeader.value && !adminSection.value && !mailSection.value);
 const {collapsed:sidebarCollapsed,compact:compactSidebar}=useConversationSidebar();
@@ -53,7 +53,7 @@ function measureKeyboard() {
   const vv = window.visualViewport;
   keyboard.value = !!vv && window.innerHeight - vv.height > 150;
 }
-const detail = computed(() => adminSection.value || uiStore.mobileChatFocused || ['content', 'app-detail', 'app-publish'].includes(route.name));
+const detail = computed(() => adminSection.value || uiStore.mobileChatFocused || ['content'].includes(route.name));
 const showTabbar = computed(() => phone.value && !detail.value && !keyboard.value);
 const writerRef = ref({})
 onMounted(() => {

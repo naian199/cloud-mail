@@ -4,7 +4,6 @@ import {emailConst} from "../const/entity-const";
 import { chatSchema } from './chat-schema';
 import { migrateMailChat } from './mail-chat-schema';
 import { migrateCloudFiles } from './cloud-file-schema';
-import { migrateAppStore } from './app-store-schema';
 
 const dbInit = {
 	async init(c) {
@@ -40,9 +39,19 @@ const dbInit = {
 		await c.env.db.batch(chatSchema.map(sql => c.env.db.prepare(sql)));
 		await migrateMailChat(c.env.db);
 		await migrateCloudFiles(c.env.db);
-		await migrateAppStore(c.env.db);
+		await this.removeAppStorePerms(c);
 		await settingService.refresh(c);
 		return c.text('success');
+	},
+
+	// The app store was removed. Drop its two permissions so roles no longer list them. Its
+	// tables stay: stored data is not deleted by a deployment.
+	async removeAppStorePerms(c) {
+		const keys = `perm_key IN ('app:publish', 'app:review') OR (name = '应用商城' AND perm_key IS NULL)`;
+		await c.env.db.batch([
+			c.env.db.prepare(`DELETE FROM role_perm WHERE perm_id IN (SELECT perm_id FROM perm WHERE ${keys})`),
+			c.env.db.prepare(`DELETE FROM perm WHERE ${keys}`)
+		]);
 	},
 
 	// Large attachments stored with CostAction/Turbobit. Each column is added on its own so a
