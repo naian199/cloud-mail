@@ -1,7 +1,7 @@
 <template>
-  <div class="editor-box" :class="showLoading ? 'editor-box-loading' : ''">
+  <div class="editor-box">
     <loading class="loading" v-if="showLoading"/>
-    <textarea v-else style="outline: none" :id="editorId" ref="editorRef"></textarea>
+    <textarea style="outline: none" :id="editorId" ref="editorRef"></textarea>
   </div>
 </template>
 
@@ -26,12 +26,17 @@ const props = defineProps({
   editorId: {
     type: String,
     default: () => `editor-${Date.now()}`
+  },
+  // TinyMCE is large; it is only downloaded and started once the editor is first shown.
+  active: {
+    type: Boolean,
+    default: true
   }
 });
 
 
 const {locale} = useI18n()
-const emit = defineEmits(['change','focus']);
+const emit = defineEmits(['change','focus','ready']);
 const editor = shallowRef(null);
 const isInitialized = ref(false);
 const editorRef = ref(null);
@@ -39,8 +44,13 @@ const showLoading = ref(false);
 const uiStore = useUiStore();
 const settingStore = useSettingStore();
 
+let started = false;
 onMounted(() => {
-  initTinyMCE();
+  watch(() => props.active, (active) => {
+    if (!active || started) return;
+    started = true;
+    initTinyMCE();
+  }, { immediate: true });
 });
 
 onBeforeUnmount(() => {
@@ -54,6 +64,7 @@ watch(() => props.defValue, (newValue) => {
 });
 
 watch(() => [uiStore.dark, settingStore.lang], () => {
+  if (!editor.value) return;
   destroyEditor();
   initEditor();
 });
@@ -80,8 +91,8 @@ function initTinyMCE() {
     const script = document.createElement('script');
     script.src = '/tinymce/tinymce.min.js';
     script.onload = () => initEditor();
+    script.onerror = () => { showLoading.value = false; started = false; script.remove(); };
     document.head.appendChild(script);
-    showLoading.value = false;
   }
 }
 
@@ -115,6 +126,8 @@ function initEditor() {
       ed.on('init', () => {
         ed.setContent(props.defValue);
         isInitialized.value = true;
+        showLoading.value = false;
+        emit('ready');
       });
       ed.on('input change', () => {
         const content = ed.getContent();
@@ -159,12 +172,13 @@ function initEditor() {
 
 function focus() {
   nextTick(() => {
-    editor.value.focus()
+    // Before TinyMCE has started, its auto_focus takes care of this.
+    if (isInitialized.value) editor.value?.focus()
   })
 }
 
 function getContent() {
-  return editor.value.getContent()
+  return editor.value && isInitialized.value ? editor.value.getContent() : (props.defValue || '')
 }
 
 
@@ -172,6 +186,7 @@ function destroyEditor() {
   if (editor.value) {
     editor.value.destroy();
     editor.value = null;
+    isInitialized.value = false;
   }
 }
 </script>
@@ -182,14 +197,15 @@ function destroyEditor() {
   width: 100%;
 }
 
-.loading {
-  margin: auto;
+.editor-box {
+  position: relative;
 }
 
-.editor-box-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.loading {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 1;
 }
 
 :deep(.tox-tbtn.tox-tbtn--select.tox-tbtn--bespoke) {

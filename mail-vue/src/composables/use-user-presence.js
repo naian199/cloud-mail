@@ -1,11 +1,10 @@
 import { watch, onMounted, onBeforeUnmount } from 'vue';
-import { useRoute } from 'vue-router';
 import { useAccountStore } from '@/store/account';
 import { mailPresence } from '@/request/mail-chat';
 import { randomUUID } from '@/utils/uuid';
 
 export function useUserPresence() {
-  const account = useAccountStore(), route = useRoute(), sessionId = randomUUID();
+  const account = useAccountStore(), sessionId = randomUUID();
   let timer, previous, chain = Promise.resolve();
   function send(active = !document.hidden) {
     const token = localStorage.getItem('token'), accountId = account.currentAccountId;
@@ -25,7 +24,8 @@ export function useUserPresence() {
   }
   const visibility = () => send();
   const leave = () => send(false);
-  watch([() => account.currentAccountId, () => route.fullPath], visibility);
+  // Presence depends on the mailbox, not the page; navigating must not resend it.
+  watch(() => account.currentAccountId, visibility);
   onMounted(() => {
     send(); timer = setInterval(visibility, 20000);
     document.addEventListener('visibilitychange', visibility);
