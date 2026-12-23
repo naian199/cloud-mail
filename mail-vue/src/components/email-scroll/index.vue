@@ -54,7 +54,7 @@
                       @star="starChange"
                       @copy-code="copyCode">
               <!-- Forward the pages' name/subject slots; the fallbacks match the row's own defaults. -->
-              <template #name="slotProps"><slot name="name" v-bind="slotProps"> {{ slotProps.email.name }}</slot></template>
+              <template #name="slotProps"><slot name="name" v-bind="slotProps"> {{ slotProps.email.name || slotProps.email.sendEmail }}</slot></template>
               <template #subject="slotProps"><slot name="subject" v-bind="slotProps"> {{ slotProps.email.subject || '\u200B' }} </slot></template>
             </EmailRow>
             <skeletonBlock v-else-if="item.expand === 'loading'"

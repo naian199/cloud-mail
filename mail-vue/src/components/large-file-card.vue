@@ -74,9 +74,10 @@ async function download() {
 </script>
 
 <style scoped>
-.large-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 6px; border-radius: 10px; background: var(--el-fill-color-light); min-width: 0; max-width: 360px; }
+.large-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 6px; border-radius: 10px; background: var(--el-fill-color-light); min-width: 0; max-width: 360px; }
 .large-file.unavailable { opacity: .65; }
-.large-file-detail { display: grid; min-width: 0; flex: 1; }
+.large-file-detail { display: grid; min-width: 0; flex: 1 1 110px; }
+.large-file > .el-button { margin-inline-start: auto; }
 .large-file-detail strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .large-file-detail small { color: var(--el-text-color-secondary); font-size: 12px; }
 .large-file-thumb { position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in; background: var(--el-fill-color-darker); }
