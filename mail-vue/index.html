@@ -93,6 +93,16 @@
   @keyframes envelope-lock {0%{transform:var(--startup-from,none);}68%{transform:translate(var(--settle-x),var(--settle-y));}100%{transform:translate(0,0);}}
   @keyframes connection-success {0%{opacity:0;filter:drop-shadow(0 0 0 #80ffd8);}30%{opacity:1;filter:drop-shadow(0 0 4px #80ffd8);}100%{opacity:.9;filter:drop-shadow(0 0 1px #80ffd8);}}
   @keyframes connection-ripple {0%{opacity:0;transform:scale(.5);}25%{opacity:.9;}100%{opacity:0;transform:scale(2.4);}}
+  /* Words and a moving bar, so it is clear the app is still loading. */
+  .startup-text {margin-top:18px;font:15px/1.4 system-ui,sans-serif;color:#6b6b75;}
+  .dark .startup-text {color:#b9b9c4;}
+  .startup-text::after {content:'Loading…';}
+  :lang(zh) .startup-text::after {content:'正在加载，请稍候…';}
+  .startup-bar {width:160px;height:4px;margin-top:10px;border-radius:2px;overflow:hidden;background:#88888833;}
+  .startup-bar::after {content:'';display:block;width:40%;height:100%;border-radius:2px;background:#2389f5;animation:startup-slide 1.1s ease-in-out infinite;}
+  @keyframes startup-slide {from{transform:translateX(-100%);}to{transform:translateX(250%);}}
+  .loading-complete .startup-text,.loading-complete .startup-bar {visibility:hidden;}
+  @media(prefers-reduced-motion:reduce){.startup-bar::after{animation:none;width:100%;opacity:.5;}}
   @media(max-width:480px){.startup-mark{width:112px;height:112px;}}
   @media(prefers-reduced-motion:reduce){
     #loading-first{transition:none;}
@@ -128,6 +138,8 @@
       <g class="connection-light"><circle cx="56" cy="68.9" r="4" fill="#80ffd8" opacity=".35"/><circle class="connection-ring" cx="56" cy="68.9" r="2.6" fill="none" stroke="#80ffd8" stroke-width=".7"/><circle cx="56" cy="68.9" r="1.7" fill="#fff"/></g>
       <g class="connection-light"><circle cx="77.4" cy="71.8" r="4" fill="#80ffd8" opacity=".35"/><circle class="connection-ring" cx="77.4" cy="71.8" r="2.6" fill="none" stroke="#80ffd8" stroke-width=".7"/><circle cx="77.4" cy="71.8" r="1.7" fill="#fff"/></g>
     </svg>
+    <div class="startup-text" aria-hidden="true"></div>
+    <div class="startup-bar" aria-hidden="true"></div>
   </div>
 </div>
 <script>document.getElementById('loading-first').dataset.startedAt=String(performance.now());</script>

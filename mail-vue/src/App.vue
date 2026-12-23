@@ -18,6 +18,8 @@ const route = useRoute(), { t, locale, te } = useI18n(), settings = useSettingSt
 useTabBadge();
 useUserPresence();
 useFerdiumBadge(tabUnread);
+// Loading spinners are styled in CSS; give them the words in the current language.
+watch(locale, () => document.documentElement.style.setProperty('--loading-text', JSON.stringify(t('pageLoading'))), { immediate: true });
 watch([locale, () => route.meta.title, () => settings.settings.title, tabUnread], () => {
   const title = route.meta.title && te(route.meta.title) ? t(route.meta.title) : '';
   const base=[title, settings.settings.title].filter(Boolean).join(' · ');

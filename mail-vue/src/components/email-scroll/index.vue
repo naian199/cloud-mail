@@ -11,7 +11,7 @@
       <div class="header-left" :style="'padding-left:' + actionLeft">
 
         <slot name="first"></slot>
-        <Icon class="icon reload" icon="ion:reload" width="18" height="18" @click="refresh"/>
+        <Icon class="icon reload" :class="{ spinning: pullStage === 'refreshing' }" icon="ion:reload" width="18" height="18" @click="reload"/>
         <Icon v-perm="'email:delete'" class="icon delete" icon="uiw:delete" width="16" height="16"
               v-if="getSelectedMailsIds().length > 0"
               @click="handleDelete"/>
@@ -28,7 +28,8 @@
     </div>
 
     <div ref="scroll" class="scroll">
-      <PullIndicator :pull="pull" :refreshing="refreshing" />
+      <PullIndicator :pull="pull" :stage="pullStage" />
+      <div v-if="(firstLoad || loading) && !pullStage" class="loading-strip" role="status">{{ $t('pageLoading') }}</div>
       <UseVirtualList ref="scrollbarRef"
                         @scroll="onScroll"
                         :list="list"
@@ -172,6 +173,8 @@ const settingStore = useSettingStore()
 const uiStore = useUiStore();
 const emailStore = useEmailStore();
 const loading = ref(false);
+// Read by the pull indicator; declared here because the first load runs during setup.
+let loadFailed = false;
 const followLoading = ref(false);
 const noLoading = ref(false);
 const emailList = reactive([])
@@ -622,7 +625,9 @@ function getEmailList(refresh = false) {
     followLoading.value = !refresh;
   }
 
+  loadFailed = true;
   props.getEmailList(emailId, queryParam.size).then(async data => {
+    loadFailed = false;
     firstLoad.value = false
 
     let list = data.list.map(item => ({
@@ -682,12 +687,13 @@ function refresh() {
   refreshList()
 }
 
-const { pull, refreshing } = usePullRefresh(scroll, async () => {
+const { pull, stage: pullStage, run: reload } = usePullRefresh(scroll, async () => {
   refresh();
   await new Promise((resolve) => {
     if (!loading.value) return resolve();
     const stop = watch(loading, (value) => { if (!value) { stop(); resolve(); } });
   });
+  return !loadFailed;
 });
 
 function refreshList() {
@@ -1166,4 +1172,16 @@ function loadData() {
 
 
 
+.reload.spinning { animation: reload-spin .8s linear infinite; }
+@keyframes reload-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .reload.spinning { animation: none; } }
+.loading-strip {
+  position: absolute; z-index: 5; left: 50%; top: 8px; transform: translateX(-50%); white-space: nowrap;
+  padding: 6px 16px 9px; border-radius: 18px; font-size: 13px; color: var(--el-color-primary); box-shadow: var(--el-box-shadow-light);
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 35% 3px, var(--el-bg-color-overlay);
+  animation: strip-slide 1s ease-in-out infinite alternate;
+}
+.scroll { position: relative; }
+@keyframes strip-slide { to { background-position: 100% 100%, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .loading-strip { animation: none; } }
 </style>

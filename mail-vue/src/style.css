@@ -281,11 +281,22 @@ html {
   content:''; width:40px; height:40px;
   background:url('./assets/brand-loading.svg') center / contain no-repeat;
 }
-#nprogress .bar,#nprogress .peg { display:none; }
+/* A visible bar across the top while a page loads. */
+#nprogress .bar { height:3px !important; background:var(--el-color-primary) !important; z-index:3000 !important; }
+#nprogress .peg { display:none; }
 #nprogress .spinner-icon {
   width:28px !important; height:28px !important; border:0 !important; border-radius:0 !important;
   animation:none !important; background:url('./assets/brand-loading.svg') center / contain no-repeat;
 }
+/* The spinner says what it is doing and has a bar that keeps moving. */
+.el-loading-spinner::after {
+  content:var(--loading-text,'Loading…'); display:block; width:max-content; margin:8px auto 0; padding-bottom:8px;
+  font-size:13px; color:var(--el-color-primary);
+  background:linear-gradient(currentColor,currentColor) no-repeat 0 100% / 35% 3px; animation:loading-slide 1s ease-in-out infinite alternate;
+}
+.el-loading-spinner .el-loading-text { display:none; }
+@keyframes loading-slide { to { background-position:100% 100%; } }
+@media (prefers-reduced-motion:reduce) { .el-loading-spinner::after { animation:none; } }
 .brand-loading-status { display:inline-flex; align-items:center; justify-content:center; gap:10px; }
 .el-button.is-loading .el-icon.is-loading { position:relative; z-index:2; }
 
