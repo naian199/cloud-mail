@@ -9,6 +9,7 @@
       </div>
       <div class="room-entries" v-show="!universalActive">
         <ListState v-if="!collapsed" :state="listError" :retrying="listRetrying" @retry="retryList" />
+        <button type="button" class="room-new" :title="createLabel" :aria-label="createLabel" @click="openCreate"><span class="room-symbol" aria-hidden="true">+</span><span v-if="!collapsed">{{ createLabel }}</span></button>
         <button v-for="room in filtered" :key="room.id" class="room-entry" :title="roomLabel(room)" :aria-label="roomLabel(room)" :class="{ selected: activeId === room.id }" @click="choose(room.id)">
           <span class="room-symbol">{{ collapsed ? (Array.from(room.name || '')[0] || '#') : room.kind === 'channel' ? '#' : '☷' }}</span>
           <span class="room-summary"><strong>{{ room.name }}</strong><small>{{ room.status === 'invited' ? t('roomInvited') : room.preview || t(room.kind === 'channel' ? 'roomChannel' : 'roomGroup') }}</small></span>
@@ -140,10 +141,12 @@ async function focusResult(){await nextTick();const id=matches.value[resultIndex
 function nextResult(delta){const length=matches.value.length;if(!length)return;resultIndex.value=(resultIndex.value+delta+length)%length;focusResult();}
 watch(messageSearch,()=>{resultIndex.value=0;focusResult();});
 watch(()=>matches.value.length,length=>{if(resultIndex.value>=length)resultIndex.value=Math.max(0,length-1);});
+const createLabel=computed(()=>t(filter.value==='channel'?'roomNewChannel':'roomNewGroup'));
+function openCreate(){newRoom.kind=filter.value;newOpen.value=true;}
 watch(()=>route.query.create,value=>{
   if(route.name!=='rooms')return;
   if(value!=='1')return;
-  newRoom.kind=filter.value;newOpen.value=true;
+  openCreate();
   const query={...route.query};delete query.create;router.replace({query});
 },{immediate:true});
 const membersOpen=ref(false), members=ref([]), editName=ref(''), inviteName=ref(''), acting=ref(false);
@@ -329,6 +332,8 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 .room-thread { background:var(--room-canvas); }.room-bubble { background:var(--room-incoming); border-radius:14px 14px 14px 5px; box-shadow:0 1px 2px #0001; }.mine .room-bubble { background:var(--room-outgoing); border-radius:14px 14px 5px 14px; }
 .room-heading-name small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }.room-date { width:max-content; margin:12px auto; padding:4px 10px; border-radius:14px; font-size:11px; background:var(--el-fill-color); color:var(--el-text-color-secondary); }
 .room-controls { flex-shrink:0; padding-top:10px; }.room-controls>.el-input { margin:0 12px 10px var(--nav-toggle-space,52px); width:calc(100% - 12px - var(--nav-toggle-space,52px)); }.room-create { padding:0 4px; height:24px; font-size:22px; }
+.room-new { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:6px 14px; border:0; background:none; cursor:pointer; color:var(--el-color-primary); font-size:14px; font-weight:600; }
+.room-new:hover { background:var(--el-fill-color-light); }
 </style>
 
 <style scoped>

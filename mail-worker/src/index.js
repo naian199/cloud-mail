@@ -8,6 +8,7 @@ import kvObjService from './service/kv-obj-service';
 import oauthService from './service/oauth-service';
 import analysisService from './service/analysis-service';
 import { ensureMailChat } from './init/mail-chat-schema';
+import { ensureAdminBadge } from './init/admin-badge';
 import { ensureCloudFiles } from './init/cloud-file-schema';
 import cloudFile from './service/cloud-file-service';
 import {revokedAttachment} from './service/removed-mail-service';
@@ -20,7 +21,7 @@ export default {
 		const requestUrl = req.url;
 		const finish = response => secureResponse(response, requestUrl);
 		const url = new URL(req.url)
-		if (!url.pathname.startsWith('/api/init/')) { await ensureMailChat(env); await ensureCloudFiles(env); }
+		if (!url.pathname.startsWith('/api/init/')) { await ensureMailChat(env); await ensureCloudFiles(env); await ensureAdminBadge(env); }
 
 		if (url.pathname.startsWith('/api/')) {
 			url.pathname = url.pathname.replace('/api', '')

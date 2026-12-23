@@ -145,6 +145,7 @@
                   <bdi>{{ row.createTime ? tzDayjs(row.createTime).format('YYYY-MM-DD HH:mm') : t('unknown') }}</bdi>
                 </td>
                 <td role="cell" class="actions-cell">
+                  <el-button v-if="row.isDel !== 1 && row.email !== userStore.user.email" class="row-message" type="primary" plain @click="messageUser(row)">{{ t('adminMessage') }}</el-button>
                   <el-dropdown v-if="canManage(row)" trigger="click" placement="bottom-end" @command="runAction(row, $event)">
                     <el-button class="row-action" :disabled="loading || !!error || mutating">
                       {{ t('action') }} <Icon icon="mingcute:down-small-fill" width="17" aria-hidden="true" />
@@ -431,6 +432,10 @@ async function getUserList() {
   }
 }
 
+// No search or friend request: the chat opens with this user already filled in.
+function messageUser(row) {
+  router.push({ path: '/mail-chat', query: { compose: '1', to: row.email } })
+}
 function runAction(row, action) {
   if (!canManage(row)) return
   switch (action) {
