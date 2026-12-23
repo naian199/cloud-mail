@@ -362,6 +362,7 @@ const searchResults = computed(() => {
 });
 
 function select(id) {
+  picked = true;
   view.value = id;
   error.value = '';
   editing.value = false;
@@ -465,7 +466,8 @@ watch([view, query, activeName], () =>
     if (results.value) results.value.scrollTop = 0;
   })
 );
-let initialized = false,
+let picked = false,
+  initialized = false,
   version = 0, pending, disposed=false;
 const blobCache=new Map();
 function invalidate(){version++;pending?.abort();pending=null;loading.value=false;sending.value=false;blobCache.clear();}
@@ -497,7 +499,8 @@ async function init() {
     await synced;
     if(disposed)return;
     // Open on what was used last; with no history yet, the emoji list.
-    if (recentEmoji.value.length || recentStickers.value.length) view.value = 'recent';
+    // Never over a tab the user picked while this was loading.
+    if (!picked && (recentEmoji.value.length || recentStickers.value.length)) view.value = 'recent';
   } catch {
     error.value = 'stickersError';
   }
