@@ -171,7 +171,10 @@ html.dark .night-post .rooms {
 .layout.night-post .empty-room { display: grid; place-items: center; }
 .layout.phone-shell.night-post .rooms .empty-room { display: none; }
 .layout.night-post :is(.contact,.room-entry).selected,
-.layout.night-post .mail-tab.active,
+.layout.night-post .mail-tab.active {
+  background: var(--post-selected);
+  color: var(--post-selected-ink);
+}
 .layout.night-post .contact.selected :is(.preview,.contact-meta),
 .layout.night-post .room-entry.selected small { color: var(--post-selected-ink); opacity: 1; }
 .layout.night-post .contact.selected .badge { background: #a1331a; color: #fff; }
