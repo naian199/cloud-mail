@@ -21,20 +21,26 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, onMounted, onBeforeUnmount, nextTick, inject, watch } from 'vue';
 import { Gunzip } from 'fflate';
 const props = defineProps({
   load: { type: Function, required: true },
   format: String,
   maxBytes: { type: Number, default: 1024 * 1024 },
-  label: String
+  label: String,
+  // A thumbnail shows the first frame only.
+  still: Boolean
 });
 const emit = defineEmits(['error']);
 // With reduced motion requested (for example Windows "Animation effects" off), stickers stay
 // still until pointed at instead of never moving at all.
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = props.still || reducedMotion;
+// The sticker panel holds animations while it is being scrolled.
+const paused = inject('stickersPaused', ref(false));
+let visible = false;
 function preview(on) {
-  if (!reduced) return;
+  if (!reducedMotion || props.still) return;
   const video = host.value?.querySelector('video');
   if (on) { animation?.play(); video?.play().catch(() => {}); }
   else { animation?.goToAndStop(0, true); if (video) { video.pause(); video.currentTime = 0; } }
@@ -141,9 +147,10 @@ async function start() {
 onMounted(() => {
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
+      visible = entry.isIntersecting;
       if (entry.isIntersecting) {
         start();
-        if (!reduced) {
+        if (!reduced && !paused.value) {
           animation?.play();
           host.value?.querySelector('video')?.play().catch(() => {});
         }
@@ -154,6 +161,12 @@ onMounted(() => {
     }
   });
   observer.observe(host.value);
+});
+watch(paused, (value) => {
+  if (reduced || !visible) return;
+  const video = host.value?.querySelector('video');
+  if (value) { animation?.pause(); video?.pause(); }
+  else { animation?.play(); video?.play().catch(() => {}); }
 });
 onBeforeUnmount(() => {
   disposed = true;

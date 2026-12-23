@@ -1,6 +1,7 @@
 <template>
   <section :data-notification-context="activeId ? `room:${activeId}` : ''" class="rooms" :class="{ 'has-active': active, 'sidebar-collapsed': collapsed }">
-    <aside id="conversation-sidebar" class="room-list">
+    <aside id="conversation-sidebar" ref="listPane" class="room-list">
+      <PullIndicator :pull="pull" :refreshing="refreshing" />
       <div class="room-controls">
         <ConversationSidebarTools @toggle="universalSearch?.close()" @search="universalSearch?.focus()" />
         <UniversalSearch v-show="!collapsed" ref="universalSearch" @active="universalActive = $event" />
@@ -40,7 +41,7 @@
           <el-empty v-if="!messageLoading && !messages.length && !queued.length" :description="t('chatStartConversation')" :image-size="60" />
           <template v-for="(message,index) in messages" :key="message.id">
           <p v-if="!index || roomDate(message.createdAt) !== roomDate(messages[index - 1].createdAt)" class="room-date">{{ roomDate(message.createdAt) }}</p>
-          <article class="room-message" :class="{ mine: message.senderId === userId, 'room-search-match': messageSearch.trim() && matches.includes(message), 'room-search-current': messageSearch.trim() && matches[resultIndex]?.id === message.id }" :data-message-id="message.id">
+          <article class="room-message" :class="{ mine: message.senderId === userId, 'room-search-match': messageSearch.trim() && matches.includes(message), 'message-arrived': message.id > arrivedAfter, 'room-search-current': messageSearch.trim() && matches[resultIndex]?.id === message.id }" :data-message-id="message.id">
             <UserAvatar :profile="senders[message.senderId]" :email="senders[message.senderId]?.username || ''" :size="30" />
             <div class="room-bubble"><small>{{ senderName(message.senderId) }}<OfficialBadge :profile="senders[message.senderId]" /></small><AudioAttachment v-if="message.voice" :file="message.voice" :load="options=>roomVoice(message.roomId,message.id,options)" :source="{roomId:message.roomId,messageId:message.id}" /><p v-if="message.body"><LinkifiedText :text="message.body" /></p><LinkPreview v-for="url in chatLinks(message.body).slice(0,1)" :key="url" :url="url" :source="{roomId:message.roomId,messageId:message.id}" @resize="atBottom && !historyTarget && bottom()" /><MessageTranslation :text="message.body" :incoming="message.senderId !== userId" chat-style :translate-remote="(target, signal) => translateRoomMessage(message.roomId, message.id, target, signal)" /><time>{{ time(message.createdAt) }}</time></div>
           </article>
@@ -105,6 +106,8 @@ import { useMailSync } from '@/composables/use-mail-sync';
 import { useOutbox } from '@/composables/use-outbox';
 import { useThreadStatus } from '@/composables/use-thread-status';
 import OutboxList from '@/components/outbox-list.vue';
+import PullIndicator from '@/components/pull-indicator.vue';
+import { usePullRefresh } from '@/composables/use-pull-refresh';
 import { translationStatus } from '@/composables/use-auto-translation';
 import { randomUUID } from '@/utils/uuid';
 import UserAvatar from '@/components/user-avatar.vue';
@@ -146,6 +149,13 @@ watch(()=>route.query.create,value=>{
 const membersOpen=ref(false), members=ref([]), editName=ref(''), inviteName=ref(''), acting=ref(false);
 let stopped=false, version=0, busy=false, dirty=false;
 const recovered=new Map();
+const listPane=ref(null);
+const {pull,refreshing}=usePullRefresh(listPane,()=>refresh());
+const arrivedAfter=ref(Infinity);
+watch(()=>[activeId.value,messageLoading.value,messages.value.length],([id,busyLoading],[before])=>{
+  if(id!==before)arrivedAfter.value=Infinity;
+  if(id&&!busyLoading&&arrivedAfter.value===Infinity&&messages.value.length)arrivedAfter.value=messages.value.at(-1).id;
+});
 const readProgress=new Map();
 watch(active,value=>{ui.mobileChatFocused=!!value;},{immediate:true});
 function senderName(id) { return senders[id]?.displayName || senders[id]?.username || `${t('roomMember')} ${id}`; }
@@ -347,4 +357,11 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',roomEscape);stopped=
 <style scoped>
 .sidebar-collapsed .room-entries {scrollbar-width:none;overflow-x:hidden;}
 .sidebar-collapsed .room-entries::-webkit-scrollbar {display:none;}
+</style>
+
+<style>
+/* A message that arrives while the thread is open slides in once. */
+.message-arrived { animation: message-arrive .35s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes message-arrive { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .message-arrived { animation: none; } }
 </style>

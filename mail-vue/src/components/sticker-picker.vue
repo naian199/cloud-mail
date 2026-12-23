@@ -52,6 +52,7 @@
             @click="select(item.id)"
           >
             <Icon v-if="item.icon" :icon="item.icon" width="20" aria-hidden="true" />
+            <StickerThumb v-else-if="item.pack" :name="item.pack" :version="ownVersion" />
             <span v-else aria-hidden="true">{{ item.glyph }}</span>
           </button>
           <button
@@ -81,7 +82,7 @@
         @keydown.enter.prevent
       />
 
-      <div class="picker-results" ref="results">
+      <div class="picker-results" ref="results" @scroll.passive="onResultsScroll">
         <!-- Search: one flat list across every emoji. -->
         <template v-if="searching">
           <div class="emoji-grid">
@@ -142,6 +143,7 @@
               :disabled="sending"
               :aria-label="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
               :title="t('stickersUploadAction') + ' (WebP · TGS · WebM)'"
+              :loading="uploading"
               @click="uploadInput?.click()"
               ><Icon icon="cloud-mail:upload" width="17" aria-hidden="true"
             /></el-button>
@@ -176,23 +178,32 @@
         <template v-else>
           <p v-if="pack?.partial" class="sticker-preview-note" role="status">{{ t('stickersPublicPreview') }}</p>
           <p v-if="error" class="sticker-error" role="alert">{{ t(error) }}</p>
-          <h3 v-if="pack">{{ pack.source === 'builtin' ? t('stickersDefaultPack') : pack.name }}</h3>
-          <div class="sticker-grid">
-            <button
-              v-for="sticker in pack?.stickers || []"
-              :key="`${pack.name}:${sticker.id}`"
-              type="button"
-              :aria-label="sticker.emoji"
-              :disabled="sending || loading || disabled"
-              @click="choose(sticker)"
-            >
-              <StickerMedia
-                :format="pack.source === 'public' ? 'image' : sticker.format"
-                :label="sticker.emoji"
-                :load="() => loadFile(sticker)"
-              />
-            </button>
-          </div>
+          <!-- The chosen pack, then the following ones as the reader scrolls on. -->
+          <section v-for="section in sections" :key="section.name" :data-pack="section.name" class="pack-section">
+            <div class="favorites-head">
+              <h3>{{ packTitle(section) }}</h3>
+              <label v-if="section.mine" class="pack-share">{{ t('stickersShare') }}<el-switch :model-value="section.shared" size="small" @change="setShared" /></label>
+              <el-button v-if="section.mine && section.stickers.length" text size="small" class="own-edit" @click="editing = !editing">{{ editing ? t('stickersDone') : t('stickersManage') }}</el-button>
+            </div>
+            <p v-if="section.mine && !section.stickers.length" class="sticker-hint">{{ t('stickersOwnEmpty') }}</p>
+            <div class="sticker-grid">
+              <div v-for="sticker in section.stickers" :key="`${section.name}:${sticker.id}`" class="favorite-item">
+                <button
+                  type="button"
+                  :aria-label="sticker.emoji"
+                  :disabled="sending || loading || disabled || (editing && section.mine)"
+                  @click="choose(sticker, section)"
+                >
+                  <StickerMedia
+                    :format="section.source === 'public' ? 'image' : mediaFormat(sticker.format)"
+                    :label="sticker.emoji"
+                    :load="() => loadFile(sticker, section)"
+                  />
+                </button>
+                <button v-if="editing && section.mine" type="button" class="favorite-remove" :aria-label="t('delete')" @click="removeOwn(sticker)">×</button>
+              </div>
+            </div>
+          </section>
           <a v-if="pack?.source === 'builtin'" class="sticker-credit" href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">{{ t('stickersNotoCredit') }}</a>
         </template>
       </div>
@@ -200,16 +211,21 @@
   </Teleport>
 </template>
 <script setup>
-import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, nextTick, onBeforeUnmount, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import http from '@/axios';
 import StickerMedia from './sticker-media.vue';
 import { fileToBase64 } from '@/utils/file-utils';
 import { Icon } from '@iconify/vue';
-import { DEFAULT_PACK_ID, defaultPack, defaultStickerUrl } from './default-stickers.js';
+import { DEFAULT_PACK_ID, defaultPack } from './default-stickers.js';
 import {packName as normalizePackName} from '../../../shared/telegram-pack-name.mjs';
+import { OWN_PACK, stickerFilename } from '../../../shared/sticker-ref.mjs';
+import StickerThumb from './sticker-thumb.vue';
+import { getMyPack, shareMyPack, addMySticker, removeMySticker, getPack, stickerBlob } from '@/utils/sticker-api';
 const props = defineProps({ disabled: Boolean, compact: Boolean, dock: Object, context: String });
-const emit = defineEmits(['emoji', 'attachment', 'upload', 'visibility']);
+const emit = defineEmits(['emoji', 'attachment', 'visibility']);
+const myPack = ref(null), following = ref([]), uploading = ref(false), ownVersion = ref(0), scrolling = ref(false);
+provide('stickersPaused', scrolling);
 const { t } = useI18n();
 const desktopHost = ref(null),
   results = ref(null);
@@ -294,8 +310,51 @@ const sources = computed(() => [
   { id: 'emoji', icon: 'cloud-mail:smile', label: t('stickersEmoji') },
   { id: FAVORITES_ID, icon: 'cloud-mail:heart', label: t('stickersFavorites') },
   { id: DEFAULT_PACK_ID, glyph: '✨', label: t('stickersDefaultPack') },
-  ...names.value.map((name) => ({ id: name, glyph: name[0].toUpperCase(), label: name }))
+  ...(myPack.value ? [{ id: myPack.value.name, pack: myPack.value.name, label: t('stickersMine') }] : []),
+  ...names.value.filter((name) => name !== myPack.value?.name).map((name) => ({ id: name, pack: name, label: OWN_PACK.test(name) ? t('stickersSharedPack') : name }))
 ]);
+const sections = computed(() => (pack.value ? [pack.value, ...following.value] : []));
+function packTitle(section) {
+  if (section.source === 'builtin') return t('stickersDefaultPack');
+  if (section.source === 'own') return t(section.mine ? 'stickersMine' : 'stickersSharedPack');
+  return section.name;
+}
+async function loadMine() {
+  try { myPack.value = await getMyPack(); } catch { /* The other packs still work. */ }
+}
+function applyMine(data) {
+  myPack.value = data;
+  ownVersion.value++;
+  if (pack.value && pack.value.name === data?.name) pack.value = data;
+  following.value = following.value.map((section) => (section.name === data?.name ? data : section));
+}
+async function setShared(shared) {
+  try { applyMine(await shareMyPack(shared)); } catch { /* The request reports its own error. */ }
+}
+async function removeOwn(sticker) {
+  try { applyMine(await removeMySticker(sticker.id)); blobCache.clear(); } catch { /* The request reports its own error. */ }
+}
+let scrollTimer, appending = false;
+function onResultsScroll() {
+  scrolling.value = true;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { scrolling.value = false; }, 160);
+  const element = results.value;
+  if (element && element.scrollHeight - element.scrollTop - element.clientHeight < 120) appendNext();
+}
+async function appendNext() {
+  const order = sources.value.filter((item) => item.id === DEFAULT_PACK_ID || item.pack).map((item) => item.id);
+  const last = sections.value.at(-1)?.name, next = order[order.indexOf(last) + 1];
+  if (appending || !last || order.indexOf(last) < 0 || !next) return;
+  appending = true;
+  const shown = view.value;
+  try {
+    const data = next === DEFAULT_PACK_ID ? defaultPack : await getPack(next);
+    if (view.value === shown && !sections.value.some((section) => section.name === data.name)) following.value.push(data);
+  } catch { /* A pack that cannot load is opened from its own tab. */ } finally {
+    appending = false;
+  }
+}
 const searching = computed(() => (view.value === 'emoji' || view.value === 'recent') && !!query.value.trim());
 const searchResults = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -401,6 +460,8 @@ watch(
 watch([() => props.compact, () => props.context], close);
 watch([view, query, activeName], () =>
   nextTick(() => {
+    following.value = [];
+    editing.value = false;
     if (results.value) results.value.scrollTop = 0;
   })
 );
@@ -411,6 +472,7 @@ function invalidate(){version++;pending?.abort();pending=null;loading.value=fals
 function errorKey(error){return ['stickersErrorLink','stickersErrorConfig','stickersErrorAuth','stickersErrorNotFound','stickersErrorNetwork','stickersErrorEmpty','stickersErrorPublic'].includes(error?.message)?error.message:'stickersErrorNetwork';}
 async function init() {
   const synced = syncLibrary();
+  loadMine();
   if (initialized) {
     if (![ 'emoji', 'recent', 'manage', FAVORITES_ID ].includes(view.value)) loadPack(view.value);
     return;
@@ -431,7 +493,7 @@ async function init() {
       .map((c) => ({ id: c.id, label: EMOJI_GROUPS[c.id], items: c.emojis.map((id) => data.emojis[id]).filter(Boolean).map(entry) }));
     emoji.value = emojiGroups.value.flatMap((g) => g.items);
     const saved = readList(PACKS_KEY);
-    names.value = saved.filter((s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(s)).slice(0, 20);
+    names.value = saved.filter((s) => typeof s === 'string' && (/^[A-Za-z0-9_]{1,64}$/.test(s) || OWN_PACK.test(s))).slice(0, 20);
     await synced;
     if(disposed)return;
     // Open on what was used last; with no history yet, the emoji list.
@@ -442,8 +504,8 @@ async function init() {
 }
 async function loadPack(value=activeName.value) {
   if(value===DEFAULT_PACK_ID){++version;pending?.abort();pending=null;loading.value=false;error.value='';pack.value=defaultPack;activeName.value=DEFAULT_PACK_ID;blobCache.clear();return defaultPack;}
-  let name;try{name=normalizePackName(value);}catch{error.value='stickersErrorLink';return null;}
-  if(pack.value?.name===name&&!error.value)return pack.value;
+  let name;try{name=OWN_PACK.test(value)?value:normalizePackName(value);}catch{error.value='stickersErrorLink';return null;}
+  if(pack.value?.name===name&&!error.value&&!OWN_PACK.test(name))return pack.value;
   const current=++version;pending?.abort();pending=new AbortController();
   loading.value=true;error.value='';pack.value=null;
   try{
@@ -467,17 +529,9 @@ async function loadFile(sticker, from = pack.value) {
   const name=from?.name||from?.pack;if(!name)throw Error('stickersErrorNetwork');
   const key=`${name}:${sticker.id}`;if(blobCache.has(key))return blobCache.get(key);
   const current=version;
-  const builtin=from.source==='builtin',favorite=from.source==='favorite';
-  const url = new URL(builtin?defaultStickerUrl(sticker.id):favorite?`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/favorites/${sticker.id}`:`${import.meta.env.VITE_BASE_URL}/mail-chat/stickers/file`, location.origin);
-  if(!builtin&&!favorite)url.search = new URLSearchParams({ name, id: sticker.id });
-  const response = await fetch(url, builtin?{}:{
-    headers: { Authorization: localStorage.getItem('token') || '' }
-  });
-  if (response.headers.get('content-type')?.includes('application/json')) {
-    const failure=await response.json();throw Error(errorKey(failure));
-  }
-  if (!response.ok) throw Error('stickersErrorNetwork');
-  const blob=await response.blob();if(current===version){blobCache.set(key,blob);if(blobCache.size>24)blobCache.delete(blobCache.keys().next().value);}
+  let blob;
+  try{blob=await stickerBlob({name,source:from.source},sticker);}catch(failure){throw Error(errorKey(failure));}
+  if(current===version){blobCache.set(key,blob);if(blobCache.size>24)blobCache.delete(blobCache.keys().next().value);}
   return blob;
 }
 async function choose(sticker, recent) {
@@ -494,7 +548,8 @@ async function choose(sticker, recent) {
     if(current!==version||context!==props.context||props.disabled)return;
     const format=source==='public'?({'image/webp':'webp','image/png':'png','image/jpeg':'jpg'}[blob.type]||'webp'):sticker.format;
     emit('attachment', {
-      filename: `sticker.${format}`,
+      // A private pack of one's own is not named: nobody else could open it.
+      filename: stickerFilename(['builtin','favorite'].includes(source) || (from.name === myPack.value?.name && !myPack.value.shared) ? '' : from.name, format),
       size: blob.size,
       contentType: source==='public' ? blob.type : FORMATS[sticker.format] || 'application/x-tgsticker',
       content
@@ -507,10 +562,22 @@ async function choose(sticker, recent) {
     if(current===version)sending.value = false;
   }
 }
-function upload(event) {
-  if(!event.target.files?.length)return;
-  emit('upload', event);
-  opened.value = false;
+// Uploaded files become stickers in the user's own pack; nothing is sent.
+async function upload(event) {
+  const files=[...event.target.files||[]];
+  event.target.value='';
+  if(!files.length||uploading.value)return;
+  uploading.value=true;error.value='';
+  let data=null;
+  for(const file of files.slice(0,20)){
+    try{data=await addMySticker(await fileToBase64(file));}
+    catch(failure){error.value=['stickersUploadTooLarge','stickersUploadFull','stickersFavoriteUnsupported'].includes(failure?.message)?failure.message:'stickersErrorNetwork';}
+  }
+  uploading.value=false;
+  if(data){
+    applyMine(data);
+    if(!error.value){await loadPack(data.name);view.value=data.name;}
+  }
 }
 </script>
 <style scoped>
@@ -678,4 +745,6 @@ p {
 .sticker-picker-popover {
   max-width: calc(100vw - 24px);
 }
+.pack-share { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-left: auto; }
+.pack-section + .pack-section { margin-top: 8px; }
 </style>
