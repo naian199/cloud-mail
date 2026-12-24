@@ -193,7 +193,7 @@ const zh = {
     guideReceived: "我收到了",
     guideSkip: "暂时跳过",
     updateReady: "发现新版本",
-    updateReload: "点此刷新",
+    updateReload: "点击更新",
     pageLoading: "正在加载…",
     pullRefreshing: "正在刷新",
     chatNewCount: "{count} 条新消息",
