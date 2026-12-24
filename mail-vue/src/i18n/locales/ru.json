@@ -116,6 +116,7 @@
   "roomNewChannel": "Новый канал",
   "adminMessage": "Написать",
   "officialShort": "Официально",
+  "largeAttFellBack": "Облако недоступно, файл будет отправлен обычным вложением.",
   "pageLoading": "Загрузка…",
   "pullRefreshing": "Обновление",
   "chatNewCount": "Новых сообщений: {count}",

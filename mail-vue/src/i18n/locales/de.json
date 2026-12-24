@@ -116,6 +116,7 @@
   "roomNewChannel": "Neuer Kanal",
   "adminMessage": "Nachricht",
   "officialShort": "Offiziell",
+  "largeAttFellBack": "Cloudspeicher nicht erreichbar, die Datei wird als normaler Anhang gesendet.",
   "pageLoading": "Wird geladen…",
   "pullRefreshing": "Wird aktualisiert",
   "chatNewCount": "{count} neue Nachrichten",

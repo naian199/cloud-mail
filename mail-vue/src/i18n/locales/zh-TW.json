@@ -116,6 +116,7 @@
   "roomNewChannel": "建立頻道",
   "adminMessage": "傳訊息",
   "officialShort": "官方認證",
+  "largeAttFellBack": "網路硬碟上傳不通，已改用一般附件傳送。",
   "pageLoading": "正在載入…",
   "pullRefreshing": "正在重新整理",
   "chatNewCount": "{count} 則新訊息",

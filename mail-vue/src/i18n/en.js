@@ -176,6 +176,7 @@ const en = {
     roomNewChannel: "New channel",
     adminMessage: "Message",
     officialShort: "Official",
+    largeAttFellBack: "Cloud storage could not be reached, so the file is sent as an ordinary attachment.",
     pageLoading: "Loading…",
     pullRefreshing: "Refreshing",
     chatNewCount: "{count} new messages",

@@ -116,6 +116,7 @@
   "roomNewChannel": "Nuevo canal",
   "adminMessage": "Mensaje",
   "officialShort": "Oficial",
+  "largeAttFellBack": "No se pudo acceder a la nube; el archivo se enviará como adjunto normal.",
   "pageLoading": "Cargando…",
   "pullRefreshing": "Actualizando",
   "chatNewCount": "{count} mensajes nuevos",

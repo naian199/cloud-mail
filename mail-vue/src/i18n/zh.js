@@ -176,6 +176,7 @@ const zh = {
     roomNewChannel: "创建频道",
     adminMessage: "发消息",
     officialShort: "官方认证",
+    largeAttFellBack: "网盘上传不通，已改为普通附件发送。",
     pageLoading: "正在加载…",
     pullRefreshing: "正在刷新",
     chatNewCount: "{count} 条新消息",

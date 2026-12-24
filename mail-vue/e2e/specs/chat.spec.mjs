@@ -201,3 +201,17 @@ test('stickers: a sticker from the chat can be added to favourites, and the libr
   await picker.locator('.favorite-remove').click();
   await expect(picker.locator('.favorite-item')).toHaveCount(0);
 });
+
+test('a message that lost the connection is sent again by itself', async ({ page }, testInfo) => {
+  const text = `auto resend ${testInfo.project.name} ${Date.now()}`;
+  let attempts = 0;
+  await page.route(/\/api\/mail-chat\/(send|instant)$/, (route) => (attempts++ ? route.continue() : route.abort()));
+  await open(page, '/mail-chat');
+  await page.getByText('palmer', { exact: false }).first().click();
+  await page.locator('.composer textarea').fill(text);
+  await page.locator('.composer button[type=submit], .composer .send-button').last().click();
+  await expect(page.locator('.outbox-message.failed')).toContainText(text);
+  await expect(page.locator('.outbox-message')).toHaveCount(0, { timeout: 20000 });
+  await expect(page.locator('.thread')).toContainText(text);
+  expect(attempts).toBe(2);
+});

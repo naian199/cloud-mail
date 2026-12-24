@@ -116,6 +116,7 @@
   "roomNewChannel": "Nieuw kanaal",
   "adminMessage": "Bericht",
   "officialShort": "Officieel",
+  "largeAttFellBack": "Cloudopslag onbereikbaar; het bestand wordt als gewone bijlage verzonden.",
   "pageLoading": "Laden…",
   "pullRefreshing": "Vernieuwen",
   "chatNewCount": "{count} nieuwe berichten",

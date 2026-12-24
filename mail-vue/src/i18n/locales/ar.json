@@ -116,6 +116,7 @@
   "roomNewChannel": "قناة جديدة",
   "adminMessage": "مراسلة",
   "officialShort": "رسمي",
+  "largeAttFellBack": "تعذر الوصول إلى التخزين السحابي، سيُرسل الملف كمرفق عادي.",
   "pageLoading": "جارٍ التحميل…",
   "pullRefreshing": "جارٍ التحديث",
   "chatNewCount": "{count} رسائل جديدة",

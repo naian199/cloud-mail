@@ -116,6 +116,7 @@
   "roomNewChannel": "채널 만들기",
   "adminMessage": "메시지",
   "officialShort": "공식",
+  "largeAttFellBack": "클라우드에 연결할 수 없어 일반 첨부 파일로 보냅니다.",
   "pageLoading": "불러오는 중…",
   "pullRefreshing": "새로 고치는 중",
   "chatNewCount": "새 메시지 {count}개",

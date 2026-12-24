@@ -116,6 +116,7 @@
   "roomNewChannel": "नया चैनल",
   "adminMessage": "संदेश",
   "officialShort": "आधिकारिक",
+  "largeAttFellBack": "क्लाउड से संपर्क नहीं हुआ, फ़ाइल सामान्य अटैचमेंट के रूप में भेजी जाएगी।",
   "pageLoading": "लोड हो रहा है…",
   "pullRefreshing": "रीफ़्रेश हो रहा है",
   "chatNewCount": "{count} नए संदेश",

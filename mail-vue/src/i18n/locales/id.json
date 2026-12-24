@@ -116,6 +116,7 @@
   "roomNewChannel": "Saluran baru",
   "adminMessage": "Kirim pesan",
   "officialShort": "Resmi",
+  "largeAttFellBack": "Penyimpanan awan tidak terjangkau, berkas dikirim sebagai lampiran biasa.",
   "pageLoading": "Memuat…",
   "pullRefreshing": "Memuat ulang",
   "chatNewCount": "{count} pesan baru",

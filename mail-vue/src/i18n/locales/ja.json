@@ -116,6 +116,7 @@
   "roomNewChannel": "チャンネルを作成",
   "adminMessage": "メッセージ",
   "officialShort": "公式",
+  "largeAttFellBack": "クラウドに接続できないため、通常の添付ファイルとして送ります。",
   "pageLoading": "読み込み中…",
   "pullRefreshing": "更新中",
   "chatNewCount": "新着 {count} 件",

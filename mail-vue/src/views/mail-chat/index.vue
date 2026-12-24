@@ -639,7 +639,16 @@ async function conversationAction(action){
 watch([accountId,universalActive],()=>{closeMenu();endConversationDrag();cancelContactPress();});
 const draftKey = computed(() => `${accountId.value}:${selected.value?.key || ''}`);
 // Large attachments (CostAction/Turbobit): only offered in internal chats when enabled for this user.
-const large = useLargeAttachments({ t, accountId: () => accountId.value, draftKey: () => draftKey.value });
+const large = useLargeAttachments({
+  t, accountId: () => accountId.value, draftKey: () => draftKey.value,
+  takeOver: (file, draft) => {
+    // Within the ordinary path's limits (10 files, 10 MB per message).
+    const waiting = files[draft] || [];
+    if (waiting.length >= 10 || waiting.reduce((sum, row) => sum + row.size, file.size) > 10 * 1024 * 1024) return false;
+    chooseFiles(ordinary({ target: { files: [file] } }), draft);
+    return true;
+  }
+});
 // Resolves when `done()` turns true, or after `ms` at the latest.
 const settled = (done, ms) => new Promise((resolve) => {
   const timer = setTimeout(() => { stop(); resolve(); }, ms);

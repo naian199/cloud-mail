@@ -116,6 +116,7 @@
   "roomNewChannel": "Novo canal",
   "adminMessage": "Mensagem",
   "officialShort": "Oficial",
+  "largeAttFellBack": "Armazenamento indisponível; o arquivo será enviado como anexo comum.",
   "pageLoading": "Carregando…",
   "pullRefreshing": "Atualizando",
   "chatNewCount": "{count} novas mensagens",

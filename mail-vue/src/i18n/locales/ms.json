@@ -116,6 +116,7 @@
   "roomNewChannel": "Saluran baharu",
   "adminMessage": "Mesej",
   "officialShort": "Rasmi",
+  "largeAttFellBack": "Storan awan tidak dapat dicapai, fail dihantar sebagai lampiran biasa.",
   "pageLoading": "Memuatkan…",
   "pullRefreshing": "Menyegarkan",
   "chatNewCount": "{count} mesej baharu",

@@ -116,6 +116,7 @@
   "roomNewChannel": "Yeni kanal",
   "adminMessage": "Mesaj",
   "officialShort": "Resmi",
+  "largeAttFellBack": "Bulut depolamaya ulaşılamadı; dosya normal ek olarak gönderilecek.",
   "pageLoading": "Yükleniyor…",
   "pullRefreshing": "Yenileniyor",
   "chatNewCount": "{count} yeni mesaj",

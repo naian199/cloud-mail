@@ -116,6 +116,7 @@
   "roomNewChannel": "Tạo kênh",
   "adminMessage": "Nhắn tin",
   "officialShort": "Chính thức",
+  "largeAttFellBack": "Không kết nối được kho đám mây, tệp sẽ gửi dưới dạng đính kèm thường.",
   "pageLoading": "Đang tải…",
   "pullRefreshing": "Đang làm mới",
   "chatNewCount": "{count} tin nhắn mới",
