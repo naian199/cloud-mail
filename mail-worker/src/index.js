@@ -21,7 +21,11 @@ export default {
 		const requestUrl = req.url;
 		const finish = response => secureResponse(response, requestUrl);
 		const url = new URL(req.url)
-		if (!url.pathname.startsWith('/api/init/')) { await ensureMailChat(env); await ensureCloudFiles(env); await ensureAdminBadge(env); }
+		if (!url.pathname.startsWith('/api/init/')) {
+			try { await ensureMailChat(env); await ensureCloudFiles(env); await ensureAdminBadge(env); }
+			// The page itself must still load while the database is unavailable (daily limit, outage).
+			catch (error) { if (url.pathname.startsWith('/api/')) return finish(Response.json({ code: 503, message: error?.message || 'Database unavailable' }, { status: 503 })); }
+		}
 
 		if (url.pathname.startsWith('/api/')) {
 			url.pathname = url.pathname.replace('/api', '')
