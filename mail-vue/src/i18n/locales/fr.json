@@ -116,6 +116,7 @@
   "roomNewChannel": "Nouveau canal",
   "adminMessage": "Message",
   "officialShort": "Officiel",
+  "largeAttFellBack": "Stockage cloud injoignable : le fichier sera envoyé en pièce jointe ordinaire.",
   "notifyPromptTitle": "Activer les notifications",
   "notifyPromptText": "Recevez les nouveaux messages même application fermée.",
   "pushTest": "Envoyer un test",

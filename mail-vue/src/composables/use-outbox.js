@@ -6,6 +6,22 @@ export function useOutbox() {
   const queues = reactive({});
   const running = new Set();
   let stopped = false, serial = 0;
+  const DELAYS = [5000, 20000];
+  const timers = [];
+  function again(key, id) {
+    const item = queues[key]?.find((row) => row.id === id);
+    if (!item?.failed || stopped) return;
+    item.failed = false;
+    run(key);
+  }
+  // Back online: everything that is waiting on the network goes again.
+  function reconnect() {
+    for (const key of Object.keys(queues)) {
+      const item = queues[key][0];
+      if (item?.failed && item.auto) again(key, item.id);
+    }
+  }
+  window.addEventListener('online', reconnect);
   async function run(key) {
     if (running.has(key)) return;
     running.add(key);
@@ -16,8 +32,14 @@ export function useOutbox() {
         let result;
         try {
           result = await item.send();
-        } catch {
+        } catch (error) {
           item.failed = true;
+          // A lost connection (not a refusal by the server) is tried again by itself. The request
+          // keeps its ID, so the server never creates a second copy.
+          if (typeof error?.code === 'string' && item.auto < DELAYS.length) {
+            const id = item.id;
+            timers.push(setTimeout(() => again(key, id), DELAYS[item.auto++]));
+          }
           break;
         }
         item.sentId = result?.emailId ?? result?.id;
@@ -37,11 +59,11 @@ export function useOutbox() {
   const pending = computed(() => Object.keys(queues).length > 0);
   const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
   watch(pending, (value) => window[value ? 'addEventListener' : 'removeEventListener']('beforeunload', warn));
-  onBeforeUnmount(() => { stopped = true; window.removeEventListener('beforeunload', warn); });
+  onBeforeUnmount(() => { stopped = true; timers.forEach(clearTimeout); window.removeEventListener('online', reconnect); window.removeEventListener('beforeunload', warn); });
   return {
     items: (key) => queues[key] || [],
     add(key, item) {
-      (queues[key] ||= []).push({ ...item, id: ++serial, failed: false });
+      (queues[key] ||= []).push({ ...item, id: ++serial, failed: false, auto: 0 });
       run(key);
     },
     retry(key, id) {

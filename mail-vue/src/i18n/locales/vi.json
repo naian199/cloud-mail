@@ -116,6 +116,7 @@
   "roomNewChannel": "Tạo kênh",
   "adminMessage": "Nhắn tin",
   "officialShort": "Chính thức",
+  "largeAttFellBack": "Không kết nối được kho đám mây, tệp sẽ gửi dưới dạng đính kèm thường.",
   "notifyPromptTitle": "Bật thông báo",
   "notifyPromptText": "Nhận tin nhắn mới ngay cả khi đã đóng ứng dụng.",
   "pushTest": "Gửi thông báo thử",

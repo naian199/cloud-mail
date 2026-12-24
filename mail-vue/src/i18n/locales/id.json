@@ -116,6 +116,7 @@
   "roomNewChannel": "Saluran baru",
   "adminMessage": "Kirim pesan",
   "officialShort": "Resmi",
+  "largeAttFellBack": "Penyimpanan awan tidak terjangkau, berkas dikirim sebagai lampiran biasa.",
   "notifyPromptTitle": "Aktifkan notifikasi",
   "notifyPromptText": "Terima pesan baru meski aplikasi ditutup.",
   "pushTest": "Kirim notifikasi uji",

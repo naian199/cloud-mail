@@ -116,6 +116,7 @@
   "roomNewChannel": "नया चैनल",
   "adminMessage": "संदेश",
   "officialShort": "आधिकारिक",
+  "largeAttFellBack": "क्लाउड से संपर्क नहीं हुआ, फ़ाइल सामान्य अटैचमेंट के रूप में भेजी जाएगी।",
   "notifyPromptTitle": "सूचनाएँ चालू करें",
   "notifyPromptText": "ऐप बंद होने पर भी नए संदेश पाएँ।",
   "pushTest": "परीक्षण सूचना भेजें",

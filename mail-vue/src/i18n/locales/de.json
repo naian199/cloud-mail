@@ -116,6 +116,7 @@
   "roomNewChannel": "Neuer Kanal",
   "adminMessage": "Nachricht",
   "officialShort": "Offiziell",
+  "largeAttFellBack": "Cloudspeicher nicht erreichbar, die Datei wird als normaler Anhang gesendet.",
   "notifyPromptTitle": "Benachrichtigungen aktivieren",
   "notifyPromptText": "Neue Nachrichten auch bei geschlossener App erhalten.",
   "pushTest": "Testbenachrichtigung senden",

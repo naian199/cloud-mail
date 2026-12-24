@@ -1,3 +1,4 @@
+import { COSTACTION_PORT } from '../env.mjs';
 import { test, expect, open } from '../fixtures.mjs';
 import { putSetting } from '../fixtures.mjs';
 import path from 'node:path';
@@ -39,6 +40,18 @@ test('the browser sends file data straight to the upload host, without a preflig
   // when the browser sends a plain form post.
   // Once verified, only the size the storage program confirmed is shown.
   await expect(upload.locator('small')).toHaveText('2 MB', { timeout: 30000 });
+});
+
+test('a photo still goes out when the upload host cannot be reached', async ({ page }, testInfo) => {
+  const name = `blocked-${testInfo.project.name}.png`;
+  await page.route((url) => url.port === String(COSTACTION_PORT), (route) => route.abort());
+  await openFilesThread(page);
+  await page.locator('.composer .attach-label input[type=file]').setInputFiles({ name, mimeType: 'image/png', buffer: Buffer.alloc(4096, 1) });
+  await expect(page.locator('.composer')).toContainText(name);
+  await expect(page.locator('.large-upload')).toHaveCount(0);
+  const sent = page.waitForResponse((response) => /\/api\/mail-chat\/(send|instant)$/.test(response.url()));
+  await page.locator('.composer button[type=submit], .composer .send-button').last().click();
+  expect((await (await sent).json()).code).toBe(200);
 });
 
 // A minimal valid two-page PDF, built with correct cross-reference offsets. `cjk` uses a

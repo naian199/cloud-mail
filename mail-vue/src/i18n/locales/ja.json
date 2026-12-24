@@ -116,6 +116,7 @@
   "roomNewChannel": "チャンネルを作成",
   "adminMessage": "メッセージ",
   "officialShort": "公式",
+  "largeAttFellBack": "クラウドに接続できないため、通常の添付ファイルとして送ります。",
   "notifyPromptTitle": "通知をオンにする",
   "notifyPromptText": "アプリを閉じていても新着メッセージを受け取れます。",
   "pushTest": "テスト通知を送る",

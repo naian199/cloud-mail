@@ -116,6 +116,7 @@
   "roomNewChannel": "建立頻道",
   "adminMessage": "傳訊息",
   "officialShort": "官方認證",
+  "largeAttFellBack": "網路硬碟上傳不通，已改用一般附件傳送。",
   "notifyPromptTitle": "開啟系統通知",
   "notifyPromptText": "應用程式關閉時也能收到新訊息提醒。",
   "pushTest": "傳送測試通知",

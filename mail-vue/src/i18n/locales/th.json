@@ -116,6 +116,7 @@
   "roomNewChannel": "สร้างช่อง",
   "adminMessage": "ส่งข้อความ",
   "officialShort": "ทางการ",
+  "largeAttFellBack": "เชื่อมต่อคลาวด์ไม่ได้ จะส่งเป็นไฟล์แนบปกติแทน",
   "notifyPromptTitle": "เปิดการแจ้งเตือน",
   "notifyPromptText": "รับข้อความใหม่แม้ปิดแอปอยู่",
   "pushTest": "ส่งการแจ้งเตือนทดสอบ",

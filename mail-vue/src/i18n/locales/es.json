@@ -116,6 +116,7 @@
   "roomNewChannel": "Nuevo canal",
   "adminMessage": "Mensaje",
   "officialShort": "Oficial",
+  "largeAttFellBack": "No se pudo acceder a la nube; el archivo se enviará como adjunto normal.",
   "notifyPromptTitle": "Activa las notificaciones",
   "notifyPromptText": "Recibe mensajes nuevos aunque la app esté cerrada.",
   "pushTest": "Enviar prueba",

@@ -116,6 +116,7 @@
   "roomNewChannel": "채널 만들기",
   "adminMessage": "메시지",
   "officialShort": "공식",
+  "largeAttFellBack": "클라우드에 연결할 수 없어 일반 첨부 파일로 보냅니다.",
   "notifyPromptTitle": "알림 켜기",
   "notifyPromptText": "앱을 닫아도 새 메시지를 받습니다.",
   "pushTest": "테스트 알림 보내기",

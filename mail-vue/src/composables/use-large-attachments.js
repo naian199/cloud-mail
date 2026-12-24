@@ -10,7 +10,9 @@ import { largeAttDirect, largeAttComplete, uploadDirect, largeAttBegin, largeAtt
 // The server accepts at most this many CostAction files per message.
 const MAX_PER_MESSAGE = 10;
 
-export function useLargeAttachments({ t, accountId, draftKey }) {
+// takeOver(file, draft): optional; after a failed upload, sends a small file the ordinary way and
+// returns true, so a blocked or broken storage program does not stop someone sending a photo.
+export function useLargeAttachments({ t, accountId, draftKey, takeOver = () => false }) {
   const config = ref({ enabled: false, minSize: 0, maxSize: 0 });
   // Resolves once the configuration is known (or could not be loaded), so a file chosen right
   // after the page opens is still routed correctly.
@@ -58,6 +60,11 @@ export function useLargeAttachments({ t, accountId, draftKey }) {
       if (item.status === 'removed') return;
       item.status = 'failed';
       if (item.attId) largeAttFailed(item.attId).catch(() => {});
+      if (takeOver(item.file, item.draft)) {
+        uploads[item.draft] = (uploads[item.draft] || []).filter((row) => row !== item);
+        ElMessage.info(t('largeAttFellBack'));
+        return;
+      }
       if (error?.message === 'upload-direct-network') ElMessage.error(t('largeAttDirectFailed'));
       else ElMessage.error(t('largeAttUploadFailed'));
     }
@@ -90,7 +97,7 @@ export function useLargeAttachments({ t, accountId, draftKey }) {
         ElMessage.error(t('largeAttMaxLimit', { max: Math.round(maxSize / 1048576) }));
         continue;
       }
-      const item = reactive({ clientId: randomUUID().replaceAll('-', ''), file, name: file.name, size: file.size, progress: 0, status: 'uploading', attId: null, fileId: null, previewStored: false, controller: null, direct: false, startedAt: 0, verifiedSize: 0 });
+      const item = reactive({ draft: draftKey(), clientId: randomUUID().replaceAll('-', ''), file, name: file.name, size: file.size, progress: 0, status: 'uploading', attId: null, fileId: null, previewStored: false, controller: null, direct: false, startedAt: 0, verifiedSize: 0 });
       list().push(item);
       item.preview = makePreview(file);
       upload(item);

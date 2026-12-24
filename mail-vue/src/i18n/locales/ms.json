@@ -116,6 +116,7 @@
   "roomNewChannel": "Saluran baharu",
   "adminMessage": "Mesej",
   "officialShort": "Rasmi",
+  "largeAttFellBack": "Storan awan tidak dapat dicapai, fail dihantar sebagai lampiran biasa.",
   "notifyPromptTitle": "Hidupkan pemberitahuan",
   "notifyPromptText": "Terima mesej baharu walaupun aplikasi ditutup.",
   "pushTest": "Hantar ujian",

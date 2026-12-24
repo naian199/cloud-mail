@@ -176,6 +176,7 @@ const en = {
     roomNewChannel: "New channel",
     adminMessage: "Message",
     officialShort: "Official",
+    largeAttFellBack: "Cloud storage could not be reached, so the file is sent as an ordinary attachment.",
     notifyPromptTitle: "Turn on system notifications",
     notifyPromptText: "Get new messages even when the app is closed.",
     pushTest: "Send test notification",

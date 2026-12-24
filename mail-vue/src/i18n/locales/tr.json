@@ -116,6 +116,7 @@
   "roomNewChannel": "Yeni kanal",
   "adminMessage": "Mesaj",
   "officialShort": "Resmi",
+  "largeAttFellBack": "Bulut depolamaya ulaşılamadı; dosya normal ek olarak gönderilecek.",
   "notifyPromptTitle": "Bildirimleri açın",
   "notifyPromptText": "Uygulama kapalıyken de yeni mesajları alın.",
   "pushTest": "Deneme bildirimi gönder",

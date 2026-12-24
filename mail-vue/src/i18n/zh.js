@@ -176,6 +176,7 @@ const zh = {
     roomNewChannel: "创建频道",
     adminMessage: "发消息",
     officialShort: "官方认证",
+    largeAttFellBack: "网盘上传不通，已改为普通附件发送。",
     notifyPromptTitle: "开启系统通知",
     notifyPromptText: "应用关闭时也能收到新消息提醒。",
     pushTest: "发送测试通知",
