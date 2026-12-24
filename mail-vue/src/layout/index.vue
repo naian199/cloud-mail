@@ -13,6 +13,7 @@
     </el-container>
   </el-container>
   <writer ref="writerRef" />
+  <NotifyGuide />
 </template>
 
 <script setup>
@@ -28,6 +29,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import {useUiStore} from "@/store/ui.js";
 import writer from '@/layout/write/index.vue'
+import NotifyGuide from '@/components/notify-guide.vue';
 import { useMessageAlerts } from '@/composables/use-message-alerts';
 import { useBreakpoint } from '@/composables/use-breakpoint.js';
 import { sectionOf } from '@/composables/use-site-nav';

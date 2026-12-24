@@ -182,7 +182,7 @@ test('stickers: a sticker from the chat can be added to favourites, and the libr
   await expect(page.locator('.el-message--success')).toContainText('Added to sticker favorites');
 
   // A fresh browser (nothing in localStorage) still sees the favourite and the recent sticker.
-  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('cloud-mail:')) localStorage.removeItem(key); });
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('cloud-mail:') && key !== 'cloud-mail:notify-guide-skip') localStorage.removeItem(key); });
   await page.reload();
   await expect(page.locator('.thread')).toBeVisible();
   await page.locator('.sticker-trigger:visible').first().click();
