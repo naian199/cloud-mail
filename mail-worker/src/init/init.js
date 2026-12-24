@@ -123,6 +123,8 @@ const dbInit = {
 		try {
 			await c.env.db.batch([
 				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_email_list_user ON email(user_id, type, is_del, email_id)`),
+				// Unread counting runs often: read the unread mail only, not the whole inbox.
+				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_email_unread ON email(user_id, account_id) WHERE type = 0 AND is_del = 0 AND unread = 0`),
 				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_email_list_account ON email(user_id, account_id, type, is_del, email_id)`),
 				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_star_user_email ON star(user_id, email_id)`),
 				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_star_email_user ON star(email_id, user_id)`),

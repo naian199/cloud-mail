@@ -77,7 +77,8 @@ export function useMailSync(refresh, { background = false } = {}) {
     active = true,
     stale = false,
     queued,
-    reconcile;
+    reconcile,
+    last = Date.now();
   const run = () => {
     queued = null;
     if (stopped) return;
@@ -86,6 +87,7 @@ export function useMailSync(refresh, { background = false } = {}) {
       return;
     }
     stale = false;
+    last = Date.now();
     Promise.resolve(refresh()).catch(() => {});
   };
   // Several change events often arrive together (send, delivery, read); one refresh covers them.
@@ -100,7 +102,11 @@ export function useMailSync(refresh, { background = false } = {}) {
     subscribers.add(subscriber);
     if (socket && connected.value) schedule();
     else connect();
-    reconcile = setInterval(schedule, 15000);
+    // Every refresh reads the database, which has a daily allowance. The live socket reports changes,
+    // so ask on a timer only as a safety net: often without the socket, rarely with it.
+    reconcile = setInterval(() => {
+      if (!connected.value || (!document.hidden && Date.now() - last >= 180000)) schedule();
+    }, 30000);
     document.addEventListener('visibilitychange', visible);
   });
   if (getCurrentInstance()) {
