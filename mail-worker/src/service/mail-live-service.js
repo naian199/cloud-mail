@@ -471,7 +471,8 @@ export default {
 			.bind(requestKey)
 			.first();
 		if (!saved) fail('Account unavailable', 403);
-		await notifyMail(c.env, account.user_id, peer.user_id);
+		// Telling both sides to refresh must not delay the sender's reply.
+		c.executionCtx.waitUntil(notifyMail(c.env, account.user_id, peer.user_id));
 		return [saved];
 	}
 };

@@ -298,7 +298,6 @@
         <div v-if="selected.peers.length > 1" class="reply-heading">
           <el-checkbox v-model="replyAll">{{ t('mailChatReplyAll') }}</el-checkbox>
         </div>
-        <LargeUploadList :items="large.uploads[draftKey] || []" @retry="large.retry" @remove="item => large.remove(item)" />
         <div v-if="files[draftKey]?.length" class="chosen-files">
           <div v-for="(file, i) in files[draftKey] || []" :key="i" class="chosen-file">
             <span>{{ file.filename }}</span
@@ -331,7 +330,7 @@
             :aria-label="t('mailChatSend')"
             :title="t('mailChatSend')"
             :loading="sending"
-            :disabled="(!drafts[draftKey]?.trim() && !files[draftKey]?.length && !large.readyIds(draftKey).length) || messageLoading || !!fileReads[draftKey]?.count || large.busy(draftKey)"
+            :disabled="(!drafts[draftKey]?.trim() && !files[draftKey]?.length) || messageLoading || !!fileReads[draftKey]?.count"
             ><Icon icon="cloud-mail:send" width="19" aria-hidden="true" /><span>{{ t('mailChatSend') }}</span></el-button
           >
         </div>
@@ -467,8 +466,6 @@ import { computed, nextTick, onMounted, onBeforeUnmount, onActivated, onDeactiva
 import MailBody from '@/components/mail-body.vue';
 import { useBreakpoint } from '@/composables/use-breakpoint';
 import LargeFileCard from '@/components/large-file-card.vue';
-import LargeUploadList from '@/components/large-upload-list.vue';
-import { useLargeAttachments } from '@/composables/use-large-attachments';
 import VideoAttachment from '@/components/video-attachment.vue';
 import MediaViewer from '@/components/media-viewer.vue';
 import { collectSnapshot, compareMessages, messageRows, reuseRows } from '@/utils/chat-refresh.mjs';
@@ -638,25 +635,8 @@ async function conversationAction(action){
 }
 watch([accountId,universalActive],()=>{closeMenu();endConversationDrag();cancelContactPress();});
 const draftKey = computed(() => `${accountId.value}:${selected.value?.key || ''}`);
-// Large attachments (CostAction/Turbobit): only offered in internal chats when enabled for this user.
-const large = useLargeAttachments({
-  t, accountId: () => accountId.value, draftKey: () => draftKey.value,
-  takeOver: (file, draft) => {
-    // Within the ordinary path's limits (10 files, 10 MB per message).
-    const waiting = files[draft] || [];
-    if (waiting.length >= 10 || waiting.reduce((sum, row) => sum + row.size, file.size) > 10 * 1024 * 1024) return false;
-    chooseFiles(ordinary({ target: { files: [file] } }), draft);
-    return true;
-  }
-});
-// Resolves when `done()` turns true, or after `ms` at the latest.
-const settled = (done, ms) => new Promise((resolve) => {
-  const timer = setTimeout(() => { stop(); resolve(); }, ms);
-  const stop = watch(done, (value) => { if (value) { clearTimeout(timer); stop(); resolve(); } });
-});
 // Marks files that must stay on this site's storage (stickers).
 const ordinary = (event) => { if (event && typeof event === 'object') event.ordinary = true; return event; };
-const largeAllowed = computed(() => large.config.value.enabled && !!(live.value.internal || selected.value?.internal || messages.value.some(message => message.internal)));
 const drafts = reactive({}),
   expanded = reactive({});
 const {
@@ -666,19 +646,7 @@ const {
   draftKey: () => draftKey.value,
   canAccept: () => active.value && canSend.value && !sending.value,
   selecting: () => selecting.value,
-  isStopped: () => stopped,
-  // In internal chats with CostAction enabled, every chosen, pasted or dropped file goes there,
-  // whatever its size; this site keeps only its thumbnail. Only for the open conversation's
-  // draft: the new-message dialog keeps the ordinary path. Empty files stay ordinary.
-  takeLarge: async (picked, current) => {
-    await large.ready;
-    // Whether the chat is internal is known once its messages have loaded.
-    if (!largeAllowed.value && messageLoading.value) await settled(() => !messageLoading.value, 8000);
-    if (!largeAllowed.value || current !== draftKey.value) return picked;
-    const big = picked.filter(f => f.size > 0);
-    if (big.length) large.choose({ target: { files: big } });
-    return picked.filter(f => !big.includes(f));
-  }
+  isStopped: () => stopped
 });
 const listLoading = ref(true),
   // listLoaded: the list for this mailbox has loaded at least once, so an empty list is real.
@@ -1214,8 +1182,61 @@ async function jumpToResult(emailId) {
     setTimeout(() => element?.classList.remove('search-result-focus'), 2200);
   } catch { /* Shared API error handling leaves the current conversation intact. */ }
 }
+async function syncThread(a) {
+  const mine = version,
+    k = selected.value.key,
+    stick = atBottom.value;
+  if (historyAnchor.value) {
+    const data = await mailMessages({ accountId: a, key: k, around: historyAnchor.value });
+    if (mine === version && !stopped) await applyMessages(data, true);
+    return;
+  }
+  const latest = mailMessages({ accountId: a, key: k });
+  latest.catch(() => {});
+  let more;
+  do {
+    const after = messages.value[messages.value.length - 1]?.emailId;
+    const data = await mailMessages({ accountId: a, key: k, ...(after ? { after } : {}) });
+    if (mine !== version || stopped) break;
+    const applied = await applyMessages(data, !after);
+    if (!applied.applied) break;
+    if (!after) hasOlder.value = data.hasMore;
+    if (stick) await bottom();
+    more = !!after && data.hasMore;
+  } while (more);
+  if (mine === version && !stopped) {
+    const recent = await latest;
+    if (mine === version && !stopped) await applyMessages(recent, true);
+  }
+  if (mine === version && !stopped) {
+    if (stick) await bottom();
+    await markRead();
+  }
+}
+let threadRun = null,
+  threadDirty = false;
+function syncOpenThread() {
+  if (!selected.value || messageLoading.value) return;
+  if (freshThread === selected.value.key) {
+    freshThread = '';
+    return;
+  }
+  if (threadRun) {
+    threadDirty = true;
+    return;
+  }
+  threadRun = (async () => {
+    do {
+      threadDirty = false;
+      await syncThread(accountId.value);
+    } while (threadDirty && !stopped && selected.value);
+  })()
+    .catch(() => { /* Next push or periodic reconciliation retries. */ })
+    .finally(() => { threadRun = null; });
+}
 async function sync() {
   if (stopped) return;
+  syncOpenThread();
   if (busy) {
     dirty = true;
     return;
@@ -1267,38 +1288,8 @@ async function sync() {
       const matching =
         selected.value && list.conversations.find((c) => c.key === selected.value.key);
       if (matching) Object.assign(selected.value, matching);
-      await refreshLive();
-      await contactsDrawer.value?.refresh();
-      const fresh = selected.value && freshThread === selected.value.key;
-      freshThread = '';
-      if (selected.value && !messageLoading.value && !fresh) {
-        const mine = version,
-          k = selected.value.key,
-          stick = atBottom.value;
-        if (historyAnchor.value) {
-          const data = await mailMessages({ accountId: a, key: k, around: historyAnchor.value });
-          if (mine === version && !stopped) await applyMessages(data, true);
-          continue;
-        }
-        let more;
-        do {
-          const after = messages.value[messages.value.length - 1]?.emailId;
-          const data = await mailMessages({ accountId: a, key: k, ...(after ? { after } : {}) });
-          if (mine !== version || stopped) break;
-          const applied = await applyMessages(data, !after);
-          if (!applied.applied) break;
-          if (!after) hasOlder.value = data.hasMore;
-          more = !!after && data.hasMore;
-        } while (more);
-        if (mine === version && !stopped) {
-          const recent = await mailMessages({ accountId: a, key: k });
-          if (mine === version && !stopped) await applyMessages(recent, true);
-        }
-        if (mine === version && !stopped) {
-          if (stick) await bottom();
-          await markRead();
-        }
-      }
+      refreshLive();
+      contactsDrawer.value?.refresh();
     } while (dirty && !stopped);
   } catch {
     /* Next push or periodic reconciliation retries. */
@@ -1488,9 +1479,8 @@ async function send(sticker) {
   if (!only && fileReads[draftKey.value]?.count) return;
   if (
     sending.value ||
-    (!only && !drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length && !large.readyIds().length) ||
-    !target.value ||
-    large.busy()
+    (!only && !drafts[draftKey.value]?.trim() && !files[draftKey.value]?.length) ||
+    !target.value
   )
     return;
   const account = accounts.value.find((a) => a.accountId === accountId.value),
@@ -1511,12 +1501,10 @@ async function send(sticker) {
     : peer;
   const text = only ? '' : drafts[current] || '';
   const attachments = only ? [only] : files[current] || [];
-  const largeAttIds = only ? [] : large.readyIds(current);
   const instant = !!(live.value.internal || selected.value?.internal || messages.value.some(message => message.internal));
   const intent = JSON.stringify({
     text,
     attachments,
-    largeAttIds,
     replyAll: replyAll.value,
     quoteId: quoteTarget.value?.emailId || null,
     instant
@@ -1531,28 +1519,10 @@ async function send(sticker) {
       ? m.subject
       : `Re: ${m.subject || t('mailChatDefaultSubject')}`,
     text,
-    attachments,
-    ...(largeAttIds.length ? { largeAttIds } : {})
+    attachments
   };
   const key = selected.value?.key, quoted = quoteTarget.value;
   const shown = (result) => showSent(a, result, key === selected.value?.key ? version : selectionVersion);
-  // Large files stay in the composer until the server has taken them.
-  if (largeAttIds.length) {
-    sending.value = true;
-    try {
-      const result = await deliver(payload, current, intent);
-      if (drafts[current] === text) drafts[current] = '';
-      files[current] = [];
-      large.clear(current);
-      if (version === selectionVersion) quoteTarget.value = null;
-      stopTyping();
-      await showSent(a, result, selectionVersion);
-    } catch {
-    } finally {
-      sending.value = false;
-    }
-    return;
-  }
   // Taking a failed message back and sending it unchanged must not create a second copy.
   const previous = recovered.get(current + intent);
   recovered.delete(current + intent);

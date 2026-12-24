@@ -215,3 +215,19 @@ test('a message that lost the connection is sent again by itself', async ({ page
   await expect(page.locator('.thread')).toContainText(text);
   expect(attempts).toBe(2);
 });
+
+test('a slow conversation list does not hold back the next message or the thread', async ({ page }, testInfo) => {
+  const tag = `${testInfo.project.name} ${Date.now()}`;
+  await open(page, '/mail-chat');
+  await page.getByText('palmer', { exact: false }).first().click();
+  await expect(page.locator('.composer textarea')).toBeVisible();
+  await page.route(/\/api\/mail-chat\/conversations/, async (route) => { await new Promise((r) => setTimeout(r, 15000)); await route.continue().catch(() => {}); });
+  const sends = [];
+  page.on('request', (request) => { if (/\/api\/mail-chat\/(send|instant)$/.test(request.url())) sends.push(Date.now()); });
+  for (const text of [`one ${tag}`, `two ${tag}`]) {
+    await page.locator('.composer textarea').fill(text);
+    await page.locator('.composer button[type=submit], .composer .send-button').last().click();
+  }
+  await expect.poll(() => sends.length, { timeout: 6000 }).toBe(2);
+  await expect(page.locator('.thread article:not(.outbox-message)', { hasText: `two ${tag}` })).toBeVisible({ timeout: 8000 });
+});
