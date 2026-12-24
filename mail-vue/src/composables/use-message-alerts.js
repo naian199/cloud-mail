@@ -4,6 +4,7 @@ import {syncAppBadge} from './app-badge-sync';
 import {setTabUnread} from './use-tab-badge';
 import {onMounted,onBeforeUnmount} from 'vue';
 import {ElNotification} from 'element-plus';
+import {chime} from '@/utils/chime';
 import {useRouter} from 'vue-router';
 import {useUserStore} from '@/store/user';
 import {useMailSync} from './use-mail-sync';
@@ -15,6 +16,7 @@ export function useMessageAlerts(){
  function show(message){
   if(message.userId!==user.user.userId||document.hidden||!document.hasFocus())return false;
   if(localStorage.getItem('mail-alerts')==='off'||activeContext()===message.context)return true;
+  chime();
   const toast=ElNotification({title:message.title,message:message.body,duration:6000,onClick:()=>{router.push(message.url);toast.close();},onClose:()=>notices.delete(toast)});notices.add(toast);return true;
  }
  async function refresh(){

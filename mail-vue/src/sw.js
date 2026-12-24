@@ -24,7 +24,9 @@ async function notify(message,localOnly=false){
  if(active&&await ask(active,{type:'CLOUD_MAIL_NOTIFICATION',message}))return;
  if(localOnly){await releaseNotification(`${message.userId}:${message.id}`);return;}
  if(await notificationState('user')!==message.userId)return;
- await self.registration.showNotification(message.title,{body:message.body,icon:message.icon||'/mail-brand-192.png',badge:'/mail-brand-192.png',tag:message.tag,renotify:false,data:{url:url.pathname+url.search,userId:message.userId,id:message.id}});
+ const zh=/^zh/.test(preferences?.locale||self.navigator?.language);
+ await self.registration.showNotification(message.title,{body:message.body,icon:message.icon||'/mail-brand-192.png',badge:'/mail-brand-192.png',tag:message.tag,renotify:true,timestamp:message.created,vibrate:[120,60,120],
+  actions:[{action:'open',title:zh?'查看':'Open'},{action:'dismiss',title:zh?'忽略':'Dismiss'}],data:{url:url.pathname+url.search,userId:message.userId,id:message.id}});
 }
 async function applyBadge(userId,badge){const accepted=await acceptAppBadge(userId,badge);if(accepted&&await notificationState('user')===userId)await updateAppBadge(accepted.count);}
 let notificationQueue=Promise.resolve();
@@ -39,4 +41,4 @@ self.addEventListener('message',event=>{
  if(data.type==='CLOUD_MAIL_LOCAL_NOTIFICATIONS')event.waitUntil(Promise.all((Array.isArray(data.messages)?data.messages:[]).slice(0,5).map(message=>queueNotify(message,true))).catch(()=>{}));
  if(data.type==='SKIP_WAITING')self.skipWaiting();
 });
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const data=event.notification.data;if(!data||await notificationState('user')!==data.userId)return;const url=new URL(data.url,self.location.origin);if(url.origin!==self.location.origin||!['/mail-chat','/external-mail','/rooms'].includes(url.pathname))return;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=clients.find(client=>new URL(client.url).origin===url.origin);if(client){await client.navigate(url.href);await client.focus();}else await self.clients.openWindow(url.href);})());});
+self.addEventListener('notificationclick',event=>{event.notification.close();if(event.action==='dismiss')return;event.waitUntil((async()=>{const data=event.notification.data;if(!data||await notificationState('user')!==data.userId)return;const url=new URL(data.url,self.location.origin);if(url.origin!==self.location.origin||!['/mail-chat','/external-mail','/rooms'].includes(url.pathname))return;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=clients.find(client=>new URL(client.url).origin===url.origin);if(client){await client.navigate(url.href);await client.focus();}else await self.clients.openWindow(url.href);})());});
