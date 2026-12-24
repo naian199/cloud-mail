@@ -3,7 +3,6 @@
     <Rail v-if="!phone" />
     <el-container class="main-container">
       <el-main>
-        <NotifyPrompt />
         <el-header v-if="pageHeader"><Header :toolbar="!phone" /></el-header>
         <AdminNav v-if="adminSection" :phone="phone" />
         <!-- The mail tabs already name the open list, so mail pages carry no separate title bar. -->
@@ -14,6 +13,7 @@
     </el-container>
   </el-container>
   <writer ref="writerRef" />
+  <NotifyGuide />
 </template>
 
 <script setup>
@@ -29,7 +29,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import {useUiStore} from "@/store/ui.js";
 import writer from '@/layout/write/index.vue'
-import NotifyPrompt from '@/components/notify-prompt.vue';
+import NotifyGuide from '@/components/notify-guide.vue';
 import { useMessageAlerts } from '@/composables/use-message-alerts';
 import { useBreakpoint } from '@/composables/use-breakpoint.js';
 import { sectionOf } from '@/composables/use-site-nav';
