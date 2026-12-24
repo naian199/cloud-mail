@@ -1,4 +1,7 @@
 const en = {
+	tooManyLogins: 'Too many wrong passwords. Try again in 15 minutes.',
+	oauthBindExpired: 'Sign in with the third party again, then bind.',
+	oauthIdTaken: 'This account number is already used by another sign-in provider.',
 	IncorrectPwd: 'Incorrect password',
 	addAccountDisabled: 'Add Email Address feature is disabled',
 	regDisabled: 'Sign up is disabled',

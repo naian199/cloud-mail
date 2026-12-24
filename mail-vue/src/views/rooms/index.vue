@@ -194,7 +194,13 @@ async function refresh() {
     do {
       dirty=false;
       const id=activeId.value,mine=version,stick=atBottom.value, target=Number(route.query.message || 0);
-      let list;try{list=await listRooms();}catch(error){if(!stopped)listError.value=listLoaded.value?'stale':'failed';throw error;}if(stopped)return;rooms.value=list;listLoaded.value=true;listError.value='';
+      const listing=listRooms();listing.catch(()=>{});
+      // New messages of the open room show first; the list can take its time.
+      const last=messages.value.at(-1)?.id;
+      if(last&&active.value?.status==='joined'&&!historyTarget.value&&!(target>0)){
+        try{const data=await roomMessages(id,{after:last,people:Object.keys(senders).slice(0,200).join(',')});if(!stopped&&mine===version&&id===activeId.value){merge(data);if(stick)await bottom();}}catch{/* The loop below asks again. */}
+      }
+      let list;try{list=await listing;}catch(error){if(!stopped)listError.value=listLoaded.value?'stale':'failed';throw error;}if(stopped)return;rooms.value=list;listLoaded.value=true;listError.value='';
       if(id!==activeId.value||mine!==version){dirty=true;continue;}
       if(id&&!active.value){reset();await choose(null);continue;}
       if(active.value?.status==='joined') {

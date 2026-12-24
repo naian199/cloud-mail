@@ -223,6 +223,14 @@ const loginService = {
 			throw new BizError(t('emailAndPwdEmpty'));
 		}
 
+		// Ten wrong passwords from one address for one name, then wait 15 minutes. Counting by
+		// address too means a stranger cannot lock the owner out.
+		const failKey = `login-fail:${c.req.header('CF-Connecting-IP') || ''}:${String(email).trim().toLowerCase().slice(0, 100)}`;
+		const failed = noVerifyPwd ? 0 : Number(await c.env.kv.get(failKey)) || 0;
+		if (failed >= 10) {
+			throw new BizError(t('tooManyLogins'), 429);
+		}
+
 		let lookup=typeof email==='string'?email.trim():'';
     let userRow;
     if(!lookup.includes('@')){
@@ -246,8 +254,10 @@ const loginService = {
 		}
 
 		if (!await cryptoUtils.verifyPassword(password, userRow.salt, userRow.password) && !noVerifyPwd) {
+			await c.env.kv.put(failKey, String(failed + 1), { expirationTtl: 900 });
 			throw new BizError(t('IncorrectPwd'));
 		}
+		if (failed) await c.env.kv.delete(failKey);
 
 		const uuid = uuidv4();
 		const jwt = await JwtUtils.generateToken(c,{ userId: userRow.userId, token: uuid });
