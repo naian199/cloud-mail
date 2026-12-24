@@ -132,6 +132,8 @@
   "guideTestHint": "Stuur een test en bevestig dat je die ziet.",
   "guideReceived": "Ontvangen",
   "guideSkip": "Nu overslaan",
+  "updateReady": "Nieuwe versie beschikbaar",
+  "updateReload": "Vernieuwen",
   "pageLoading": "Laden…",
   "pullRefreshing": "Vernieuwen",
   "chatNewCount": "{count} nieuwe berichten",

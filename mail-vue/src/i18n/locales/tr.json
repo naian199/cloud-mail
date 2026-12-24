@@ -132,6 +132,8 @@
   "guideTestHint": "Deneme gönderin ve gördüğünüzü onaylayın.",
   "guideReceived": "Aldım",
   "guideSkip": "Şimdilik atla",
+  "updateReady": "Yeni sürüm var",
+  "updateReload": "Yenile",
   "pageLoading": "Yükleniyor…",
   "pullRefreshing": "Yenileniyor",
   "chatNewCount": "{count} yeni mesaj",

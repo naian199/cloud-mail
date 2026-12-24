@@ -132,6 +132,8 @@
   "guideTestHint": "Gửi thử và xác nhận bạn thấy nó.",
   "guideReceived": "Đã nhận",
   "guideSkip": "Tạm bỏ qua",
+  "updateReady": "Đã có phiên bản mới",
+  "updateReload": "Tải lại",
   "pageLoading": "Đang tải…",
   "pullRefreshing": "Đang làm mới",
   "chatNewCount": "{count} tin nhắn mới",

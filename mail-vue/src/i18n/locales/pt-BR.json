@@ -132,6 +132,8 @@
   "guideTestHint": "Envie um teste e confirme que o viu.",
   "guideReceived": "Recebi",
   "guideSkip": "Pular por agora",
+  "updateReady": "Nova versão disponível",
+  "updateReload": "Atualizar",
   "pageLoading": "Carregando…",
   "pullRefreshing": "Atualizando",
   "chatNewCount": "{count} novas mensagens",

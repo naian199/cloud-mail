@@ -132,6 +132,8 @@
   "guideTestHint": "테스트 알림을 보내 보이는지 확인하세요.",
   "guideReceived": "받았습니다",
   "guideSkip": "지금은 건너뛰기",
+  "updateReady": "새 버전이 있습니다",
+  "updateReload": "새로고침",
   "pageLoading": "불러오는 중…",
   "pullRefreshing": "새로 고치는 중",
   "chatNewCount": "새 메시지 {count}개",

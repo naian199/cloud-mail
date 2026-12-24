@@ -132,6 +132,8 @@
   "guideTestHint": "أرسل إشعارًا تجريبيًا وتأكد من ظهوره.",
   "guideReceived": "استلمته",
   "guideSkip": "تخطَّ الآن",
+  "updateReady": "يتوفر إصدار جديد",
+  "updateReload": "تحديث",
   "pageLoading": "جارٍ التحميل…",
   "pullRefreshing": "جارٍ التحديث",
   "chatNewCount": "{count} رسائل جديدة",

@@ -132,6 +132,8 @@
   "guideTestHint": "परीक्षण भेजें और पुष्टि करें कि आपने देखा।",
   "guideReceived": "मिल गई",
   "guideSkip": "अभी छोड़ें",
+  "updateReady": "नया संस्करण उपलब्ध है",
+  "updateReload": "रीफ़्रेश करें",
   "pageLoading": "लोड हो रहा है…",
   "pullRefreshing": "रीफ़्रेश हो रहा है",
   "chatNewCount": "{count} नए संदेश",
