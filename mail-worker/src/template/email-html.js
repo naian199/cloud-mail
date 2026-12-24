@@ -1,7 +1,11 @@
 import { parseHTML } from 'linkedom';
 import domainUtils from '../utils/domain-uitls';
 
-export default function emailHtmlTemplate(html, domain) {
+// Mail is written by strangers. Only the page's own script (with this nonce) may run; handlers such
+// as <img onerror> inside the message are refused by the browser.
+export const mailViewPolicy = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; style-src * 'unsafe-inline'; img-src * data:; font-src * data:; media-src *; base-uri 'none'; form-action 'none'`;
+
+export default function emailHtmlTemplate(html, domain, nonce) {
 
 	const { document } = parseHTML(html);
 	document.querySelectorAll('script').forEach(script => script.remove());
@@ -41,7 +45,7 @@ export default function emailHtmlTemplate(html, domain) {
         <div id='container' class='content-html'></div>
     </div>
 
-    <script>
+    <script nonce="${nonce}">
 
         function renderHTML(html) {
             const container = document.getElementById('container');

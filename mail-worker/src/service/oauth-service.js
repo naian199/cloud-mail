@@ -7,14 +7,19 @@ import loginService from "./login-service";
 import cryptoUtils from "../utils/crypto-utils";
 import settingService from "./setting-service";
 import {t} from '../i18n/i18n';
+import jwtUtils from '../utils/jwt-utils';
 
 const oauthService = {
 
 	async bindUser(c, params) {
 
-		const { email, oauthUserId, code } = params;
+		const { email, oauthUserId, code, bindTicket } = params;
 
-		const oauthRow = await this.getById(c, oauthUserId);
+		const ticket = typeof bindTicket === 'string' ? await jwtUtils.verifyToken(c, bindTicket) : null;
+		const oauthRow = ticket?.bind === oauthUserId ? await this.getById(c, oauthUserId) : null;
+		if (!oauthRow) {
+			throw new BizError(t('oauthBindExpired'), 403);
+		}
 
 		let userRow = await userService.selectByIdIncludeDel(c, oauthRow.userId);
 
@@ -185,7 +190,9 @@ const oauthService = {
 		const userRow = await userService.selectByIdIncludeDel(c, oauthRow.userId);
 
 		if (!userRow) {
-			return { userInfo: oauthRow, token: null };
+			// Proof that this browser just completed the third-party sign-in, for bindUser.
+			const bindTicket = await jwtUtils.generateToken(c, { bind: oauthRow.oauthUserId }, 900);
+			return { userInfo: oauthRow, token: null, bindTicket };
 		}
 
 		const JwtToken = await loginService.login(c, { email: userRow.email, password: null }, true);
@@ -195,6 +202,11 @@ const oauthService = {
 	async saveUser(c, userInfo) {
 
 		const userInfoRow = await this.getById(c, userInfo.oauthUserId);
+
+		// Providers number their users separately: the same number elsewhere is someone else.
+		if (userInfoRow?.platform && userInfoRow.platform !== userInfo.platform) {
+			throw new BizError(t('oauthIdTaken'), 409);
+		}
 
 		if (!userInfoRow) {
 			return await orm(c).insert(oauth).values(userInfo).returning().get();

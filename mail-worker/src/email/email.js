@@ -202,9 +202,9 @@ export async function email(message, env, ctx) {
 
 function checkBlock(blackSubjectStr, blackContentStr, blackFromStr, email) {
 
-	const blackFromList = blackFromStr ? blackFromStr.split(',') : []
-	const blackContentList = blackContentStr ? blackContentStr.split(',') : []
-	const blackSubjectList = blackSubjectStr ? blackSubjectStr.split(',') : []
+	const blackFromList = String(blackFromStr || '').split(',').filter(item => item.trim())
+	const blackContentList = String(blackContentStr || '').split(',').filter(item => item.trim())
+	const blackSubjectList = String(blackSubjectStr || '').split(',').filter(item => item.trim())
 
 	for (const blackSubject of blackSubjectList) {
 		if (email.subject?.includes(blackSubject)) {

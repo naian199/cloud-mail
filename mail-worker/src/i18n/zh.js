@@ -1,4 +1,7 @@
 const zh = {
+	tooManyLogins: '密码错误次数过多，请 15 分钟后再试。',
+	oauthBindExpired: '请重新用第三方账号登录后再绑定。',
+	oauthIdTaken: '该账号编号已被另一个第三方登录使用。',
 	IncorrectPwd: '密码输入错误',
 	addAccountDisabled: '添加邮箱功能已关闭',
 	regDisabled: '注册功能已关闭',
