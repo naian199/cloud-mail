@@ -5,6 +5,7 @@ import { reactive, computed, watch, onBeforeUnmount } from 'vue';
 export function useOutbox() {
   const queues = reactive({});
   const running = new Set();
+  const finishing = {};
   let stopped = false, serial = 0;
   const DELAYS = [5000, 20000];
   const timers = [];
@@ -17,7 +18,7 @@ export function useOutbox() {
   // Back online: everything that is waiting on the network goes again.
   function reconnect() {
     for (const key of Object.keys(queues)) {
-      const item = queues[key][0];
+      const item = queues[key].find((row) => !row.delivered);
       if (item?.failed && item.auto) again(key, item.id);
     }
   }
@@ -27,7 +28,7 @@ export function useOutbox() {
     running.add(key);
     try {
       while (!stopped) {
-        const item = queues[key]?.[0];
+        const item = queues[key]?.find((row) => !row.delivered);
         if (!item || item.failed) break;
         let result;
         try {
@@ -43,9 +44,13 @@ export function useOutbox() {
           break;
         }
         item.sentId = result?.emailId ?? result?.id;
+        item.delivered = true;
         // The message is sent; a failed refresh afterwards must not offer to send it again.
-        try { await item.done?.(result); } catch { /* The next sync shows it. */ }
-        drop(key, item.id);
+        // The next message does not wait for the screen to catch up with this one.
+        finishing[key] = (finishing[key] || Promise.resolve())
+          .then(() => item.done?.(result))
+          .catch(() => { /* The next sync shows it. */ })
+          .then(() => drop(key, item.id));
       }
     } finally {
       running.delete(key);

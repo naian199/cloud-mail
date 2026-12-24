@@ -8,7 +8,8 @@
         <button type="button" @click="$emit('retry', item.id)">{{ t('outboxRetry') }}</button>
         <button type="button" @click="$emit('edit', item.id)">{{ t('outboxEdit') }}</button>
       </template>
-      <span v-else>{{ t(index && items[0].failed ? 'outboxQueued' : 'outboxSending') }}</span>
+      <span v-else-if="item.delivered">✓</span>
+      <span v-else>{{ t(items.slice(0, index).some((row) => row.failed) ? 'outboxQueued' : 'outboxSending') }}</span>
     </div>
   </article>
 </template>
