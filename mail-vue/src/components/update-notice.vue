@@ -1,8 +1,10 @@
 <template>
-  <div v-if="ready" class="update-notice" role="status">
-    <span>{{ t('updateReady') }}</span>
-    <el-button type="primary" size="small" @click="reload">{{ t('updateReload') }}</el-button>
-  </div>
+  <!-- No way to close it: an outdated page must not go on being used. -->
+  <el-dialog :model-value="ready" class="update-notice" width="min(320px, 86vw)" align-center append-to-body :z-index="4000"
+             :show-close="false" :close-on-press-escape="false" :close-on-click-modal="false" :aria-label="t('updateReady')">
+    <p class="update-text">{{ t('updateReady') }}</p>
+    <el-button type="primary" size="large" class="update-button" :loading="reloading" @click="reload">{{ t('updateReload') }}</el-button>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -27,7 +29,13 @@ async function check() {
     ready.value = !!served && served !== running;
   } catch { /* Offline: ask again later. */ }
 }
-const reload = () => window.location.reload();
+const reloading = ref(false);
+async function reload() {
+  reloading.value = true;
+  // Bring the service worker up to date too; never let that hold up the reload.
+  try { await Promise.race([navigator.serviceWorker?.getRegistration('/').then((r) => r?.update()), new Promise((r) => setTimeout(r, 2000))]); } catch { /* Reload anyway. */ }
+  window.location.reload();
+}
 
 onMounted(() => {
   timer = setInterval(check, 5 * 60000);
@@ -42,6 +50,8 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped>
-.update-notice { position: fixed; z-index: 4000; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; white-space: nowrap; border-radius: 22px; font-size: 13px; background: var(--el-bg-color-overlay); color: var(--el-text-color-primary); border: 1px solid var(--el-color-primary); box-shadow: var(--el-box-shadow); }
+<style>
+.update-notice { text-align: center; }
+.update-notice .update-text { margin: 0 0 18px; font-size: 16px; font-weight: 600; }
+.update-notice .update-button { width: 100%; }
 </style>
