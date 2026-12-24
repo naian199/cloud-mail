@@ -132,6 +132,8 @@
   "guideTestHint": "傳送測試通知，確認你看得到。",
   "guideReceived": "我收到了",
   "guideSkip": "暫時略過",
+  "updateReady": "發現新版本",
+  "updateReload": "點此重新整理",
   "pageLoading": "正在載入…",
   "pullRefreshing": "正在重新整理",
   "chatNewCount": "{count} 則新訊息",

@@ -192,6 +192,8 @@ const en = {
     guideTestHint: "Send a test and confirm you see it.",
     guideReceived: "I received it",
     guideSkip: "Skip for now",
+    updateReady: "A new version is available",
+    updateReload: "Refresh",
     pageLoading: "Loading…",
     pullRefreshing: "Refreshing",
     chatNewCount: "{count} new messages",

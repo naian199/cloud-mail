@@ -132,6 +132,8 @@
   "guideTestHint": "Надішліть тест і переконайтеся, що бачите його.",
   "guideReceived": "Отримано",
   "guideSkip": "Поки пропустити",
+  "updateReady": "Доступна нова версія",
+  "updateReload": "Оновити",
   "pageLoading": "Завантаження…",
   "pullRefreshing": "Оновлення",
   "chatNewCount": "Нових повідомлень: {count}",

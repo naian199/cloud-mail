@@ -14,6 +14,7 @@
   </el-container>
   <writer ref="writerRef" />
   <NotifyGuide />
+  <UpdateNotice />
 </template>
 
 <script setup>
@@ -29,6 +30,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import {useUiStore} from "@/store/ui.js";
 import writer from '@/layout/write/index.vue'
+import UpdateNotice from '@/components/update-notice.vue';
 import NotifyGuide from '@/components/notify-guide.vue';
 import { useMessageAlerts } from '@/composables/use-message-alerts';
 import { useBreakpoint } from '@/composables/use-breakpoint.js';

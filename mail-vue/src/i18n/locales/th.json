@@ -132,6 +132,8 @@
   "guideTestHint": "ส่งการทดสอบและยืนยันว่าคุณเห็น",
   "guideReceived": "ได้รับแล้ว",
   "guideSkip": "ข้ามไปก่อน",
+  "updateReady": "มีเวอร์ชันใหม่",
+  "updateReload": "รีเฟรช",
   "pageLoading": "กำลังโหลด…",
   "pullRefreshing": "กำลังรีเฟรช",
   "chatNewCount": "ข้อความใหม่ {count} ข้อความ",

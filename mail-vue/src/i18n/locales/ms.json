@@ -132,6 +132,8 @@
   "guideTestHint": "Hantar ujian dan sahkan anda melihatnya.",
   "guideReceived": "Sudah terima",
   "guideSkip": "Langkau dahulu",
+  "updateReady": "Versi baharu tersedia",
+  "updateReload": "Muat semula",
   "pageLoading": "Memuatkan…",
   "pullRefreshing": "Menyegarkan",
   "chatNewCount": "{count} mesej baharu",

@@ -192,6 +192,8 @@ const zh = {
     guideTestHint: "发一条测试通知，确认你能看到。",
     guideReceived: "我收到了",
     guideSkip: "暂时跳过",
+    updateReady: "发现新版本",
+    updateReload: "点此刷新",
     pageLoading: "正在加载…",
     pullRefreshing: "正在刷新",
     chatNewCount: "{count} 条新消息",
