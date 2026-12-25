@@ -80,7 +80,8 @@ async function latest() {
     let autoRefresh = settingStore.settings.autoRefresh;
     await sleep(autoRefresh > 1 ? autoRefresh * 1000 : 3000);
 
-    if (route.name !== 'email') {
+    // Nobody is looking at a hidden page; each check reads the database.
+    if (route.name !== 'email' || document.hidden) {
       continue;
     }
 

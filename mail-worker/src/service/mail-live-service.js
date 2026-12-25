@@ -2,6 +2,8 @@ import BizError from '../error/biz-error';
 import { addresses, digest } from '../lib/mail-conversations';
 import { notifyMail } from '../chat/mail-notify';
 import r2 from './r2-service';
+// Old chat history already copied into each mailbox, per database.
+const imported = new WeakMap();
 const fail = (message, code = 400) => {
 	throw new BizError(message, code);
 };
@@ -275,6 +277,12 @@ export default {
 		await notifyMail(c.env, account.user_id, peer.user_id);
 	},
 	async importLegacy(c, account) {
+		// Checking reads every old chat message, so look again only after a new one was written.
+		const newest = (await c.env.db.prepare('SELECT coalesce(max(id),0) AS id FROM chat_message').first()).id;
+		const done = imported.get(c.env.db) || new Map();
+		imported.set(c.env.db, done);
+		const mailbox = `${account.user_id}:${account.account_id}`;
+		if (done.get(mailbox) === newest) return false;
 		const { results } = await c.env.db
 			.prepare(
 				`SELECT m.*,s.email AS sender_email,r.email AS recipient_email,
@@ -295,7 +303,10 @@ export default {
 				account.user_id
 			)
 			.all();
-		if (!results.length) return false;
+		if (!results.length) {
+			done.set(mailbox, newest);
+			return false;
+		}
 		const rows = [];
 		for (const m of results) {
 			const peer = m.mine ? m.recipient_email : m.sender_email;
@@ -332,6 +343,7 @@ export default {
           JOIN account peer ON peer.email=json_extract(e.conversation_peers,'$[0]') COLLATE NOCASE
           JOIN user u ON u.user_id=peer.user_id
           WHERE r.user_id=? AND r.account_id=? AND json_array_length(e.conversation_peers)=1
+          AND NOT EXISTS(SELECT 1 FROM mail_conversation_contact k WHERE k.user_id=r.user_id AND k.account_id=r.account_id AND k.conversation_key=r.conversation_key)
           AND peer.user_id!=r.user_id AND peer.is_del=0 AND peer.status=0 AND u.is_del=0 AND u.status=0
           AND NOT EXISTS(SELECT 1 FROM mail_conversation_contact c WHERE c.user_id=r.user_id AND c.account_id=r.account_id AND c.conversation_key=r.conversation_key)
           AND e.email_id=(SELECT max(latest.email_id) FROM email latest WHERE latest.user_id=r.user_id AND latest.account_id=r.account_id AND latest.conversation_key=r.conversation_key)`)
