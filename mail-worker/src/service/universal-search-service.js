@@ -47,7 +47,7 @@ export default {
         e.send_email AS sendEmail,e.subject,e.text,e.content,e.create_time AS createTime,
         (SELECT group_concat(a.filename,' · ') FROM attachments a WHERE a.email_id=e.email_id AND a.user_id=e.user_id AND a.account_id=e.account_id AND a.type IN (0,1)) AS files
         FROM email e WHERE e.user_id=? AND e.account_id=? AND e.is_del=0 AND e.type IN (0,1) AND e.status!=6 AND e.conversation_key!=''
-        AND (coalesce(e.message_id,'')='' OR NOT EXISTS(SELECT 1 FROM email prior WHERE prior.user_id=e.user_id AND prior.account_id=e.account_id AND prior.type=e.type AND prior.message_id=e.message_id AND prior.is_del=0 AND prior.status!=6 AND prior.email_id<e.email_id))
+        AND (coalesce(e.message_id,'')='' OR NOT EXISTS(SELECT 1 FROM email prior INDEXED BY idx_mail_message_identity WHERE prior.user_id=e.user_id AND prior.account_id=e.account_id AND prior.type=e.type AND prior.message_id=e.message_id AND prior.is_del=0 AND prior.status!=6 AND prior.email_id<e.email_id))
         ${beforeMail ? 'AND e.email_id<?' : ''}
         AND (instr(lower(coalesce(nullif(e.text,''),e.content,'')),?)>0 OR instr(lower(coalesce(e.subject,'')),?)>0
           OR EXISTS(SELECT 1 FROM attachments a WHERE a.email_id=e.email_id AND a.user_id=e.user_id AND a.account_id=e.account_id AND a.type IN (0,1) AND instr(lower(coalesce(a.filename,'')),?)>0))

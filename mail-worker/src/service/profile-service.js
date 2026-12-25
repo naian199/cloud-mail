@@ -13,7 +13,7 @@ export async function profilesFor(c, emails) {
     p.bio, p.avatar, ${officialFields('u')} FROM account a JOIN user u ON u.user_id=a.user_id
     LEFT JOIN mail_user_profile p ON p.user_id=a.user_id
     LEFT JOIN mail_user_handle h ON h.user_id=a.user_id
-    WHERE lower(a.email) IN (SELECT value FROM json_each(?))
+    WHERE a.email COLLATE NOCASE IN (SELECT value FROM json_each(?))
     AND a.is_del=0 AND a.status=0 AND u.is_del=0 AND u.status=0`
 		)
 		.bind(JSON.stringify(values))
