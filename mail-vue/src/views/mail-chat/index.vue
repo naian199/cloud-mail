@@ -2290,11 +2290,11 @@ pre {
 .compose-input-row > .el-textarea { grid-column: 4; grid-row: 1; }
 .composer :deep(.el-textarea__inner) { min-height: 40px; padding: 9px 12px; line-height: 22px; }
 .composer-footer { display: contents; }
-.attach-label { grid-column: 1; grid-row: 1; height: 40px; justify-content: center; padding: 0; }
+.compose-input-row .attach-label { grid-column: 1; grid-row: 1; height: 40px; justify-content: center; padding: 0; }
 .composer-footer :deep(.sticker-trigger) { grid-column: 2; grid-row: 1; margin: 0; height: 40px; }
 .composer-footer :deep(.voice-trigger) { grid-column: 3; grid-row: 1; }
 .attach-icon { display: block; }
-.attach-label > span, .composer-footer > span { display: none; }
+.compose-input-row .attach-label > span, .composer-footer > span { display: none; }
 .composer-footer > .el-button:not(.sticker-trigger):not(.voice-trigger) { grid-column: 5; grid-row: 1; width: 42px; height: 40px; padding: 0; margin: 0; }
 .composer-footer > .el-button :deep(> span > span) { display: none; }
 .composer-footer > .el-button :deep(> span) { gap: 0; }
@@ -2369,7 +2369,7 @@ pre {
   .thread-title strong {font-size:15px;}
   .messages {overscroll-behavior-y:contain;scroll-padding-block:12px;}
   .compose-input-row {grid-template-columns:44px 44px 44px minmax(0,1fr) 44px;gap:4px;}
-  .attach-label,.composer-footer :deep(.sticker-trigger),.composer-footer :deep(.voice-trigger) {height:44px;min-width:44px;}
+  .compose-input-row .attach-label,.composer-footer :deep(.sticker-trigger),.composer-footer :deep(.voice-trigger) {height:44px;min-width:44px;}
   .composer-footer>.el-button:not(.sticker-trigger):not(.voice-trigger) {width:44px;height:44px;}
   .composer :deep(.el-textarea__inner) {min-height:44px;}
   .chosen-file {max-width:100%;min-width:0;}
@@ -2378,7 +2378,7 @@ pre {
 @media(max-width:359px){
   .compose-input-row {grid-template-columns:44px 44px 44px minmax(0,1fr) 44px;row-gap:2px;}
   .compose-input-row>.el-textarea {grid-column:1 / -1;grid-row:1;}
-  .attach-label,.composer-footer :deep(.sticker-trigger),.composer-footer :deep(.voice-trigger),.composer-footer>.el-button:not(.sticker-trigger):not(.voice-trigger) {grid-row:2;}
+  .compose-input-row .attach-label,.composer-footer :deep(.sticker-trigger),.composer-footer :deep(.voice-trigger),.composer-footer>.el-button:not(.sticker-trigger):not(.voice-trigger) {grid-row:2;}
   .composer-footer :deep(.voice-trigger) {width:44px;}
 }
 </style>
