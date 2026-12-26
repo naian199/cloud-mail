@@ -1,3 +1,4 @@
+import { refreshSummaries } from '../init/conversation-summary';
 import BizError from '../error/biz-error';
 import { isAudioFile, isVideoFile } from '../../../shared/media-files.mjs';
 import { sharedLinks, sharedImages } from '../lib/mail-shared-links';
@@ -112,26 +113,21 @@ const mailChat = {
             SELECT 1 FROM account a JOIN user u ON u.user_id=a.user_id
             WHERE a.email=peer.value COLLATE NOCASE AND a.is_del=0 AND a.status=0 AND u.is_del=0 AND u.status=0))`;
         const categoryFilter = category ? `${category === 'external' ? 'NOT' : ''} (${internalPeers}) AND ` : '';
+		await refreshSummaries(c.env, account.user_id);
 		const { results } = await c.env.db
 			.prepare(
-				`WITH conversations AS (
-      SELECT conversation_key, (SELECT best.email_id FROM email best WHERE best.user_id=email.user_id AND best.account_id=email.account_id AND best.conversation_key=email.conversation_key AND best.is_del=0 AND best.type IN (0,1) AND best.status!=6 ORDER BY best.create_time DESC,best.email_id DESC LIMIT 1) AS latestId,
-      COUNT(DISTINCT CASE WHEN type = 0 AND unread = 0 THEN
-        CASE WHEN coalesce(message_id, '') != '' THEN 'm:' || message_id ELSE 'i:' || email_id END END) AS unread
-      FROM email WHERE user_id = ? AND account_id = ? AND is_del = 0 AND type IN (0,1) AND status != 6
-      AND conversation_key != '' GROUP BY conversation_key
-    ) SELECT e.conversation_key AS key, e.conversation_peers AS peers, e.email_id AS latestId,
+				`SELECT e.conversation_key AS key, e.conversation_peers AS peers, e.email_id AS latestId,
       e.subject,
-      (SELECT sent.subject FROM email sent WHERE sent.user_id=e.user_id AND sent.account_id=e.account_id AND sent.conversation_key=e.conversation_key AND sent.is_del=0 AND sent.type=1 AND sent.status NOT IN (3,4,6,8) ORDER BY sent.create_time DESC,sent.email_id DESC LIMIT 1) AS ourSubject,
+      (SELECT sent.subject FROM email sent INDEXED BY idx_mail_conversation_time WHERE sent.user_id=e.user_id AND sent.account_id=e.account_id AND sent.conversation_key=e.conversation_key AND sent.is_del=0 AND sent.type=1 AND sent.status NOT IN (3,4,6,8) ORDER BY sent.create_time DESC,sent.email_id DESC LIMIT 1) AS ourSubject,
       substr(e.text, 1, 150) AS preview, e.create_time AS createTime, c.unread,
       p.conversation_key IS NOT NULL AS pinned
-      FROM conversations c JOIN email e ON e.email_id = c.latestId
+      FROM mail_conversation_summary c CROSS JOIN email e ON e.email_id = c.latest_id
       LEFT JOIN mail_conversation_pin p ON p.user_id = e.user_id AND p.account_id = e.account_id AND p.conversation_key = c.conversation_key
-      WHERE ${requestedKey ? 'e.conversation_key = ? AND ' : ''}${categoryFilter}${cursor ? '(e.create_time < ? OR (e.create_time = ? AND e.email_id < ?)) AND ' : ''}(? = '' OR instr(lower(e.conversation_peers), ?) > 0 OR instr(lower(coalesce(e.subject, '')), ?) > 0
+      WHERE c.user_id = ? AND c.account_id = ? AND c.conversation_key != '' AND ${requestedKey ? 'c.conversation_key = ? AND ' : ''}${categoryFilter}${cursor ? '(c.latest_time < ? OR (c.latest_time = ? AND c.latest_id < ?)) AND ' : ''}(? = '' OR instr(lower(e.conversation_peers), ?) > 0 OR instr(lower(coalesce(e.subject, '')), ?) > 0
       OR EXISTS(SELECT 1 FROM email matched WHERE matched.user_id=e.user_id AND matched.account_id=e.account_id AND matched.conversation_key=e.conversation_key AND matched.is_del=0 AND matched.type IN (0,1) AND matched.status!=6 AND (${query.identityOnly === true ? '' : "instr(lower(coalesce(matched.text,'')), ?) > 0 OR "}instr(lower(coalesce(matched.subject,'')), ?) > 0))
       OR EXISTS(SELECT 1 FROM account pa JOIN user pu ON pu.user_id=pa.user_id JOIN mail_user_profile pp ON pp.user_id=pa.user_id WHERE pa.email COLLATE NOCASE IN (SELECT value FROM json_each(e.conversation_peers)) AND pa.status=0 AND pa.is_del=0 AND pu.status=0 AND pu.is_del=0 AND instr(lower(pp.display_name), ?) > 0)
       OR EXISTS(SELECT 1 FROM mail_contact_note n WHERE n.user_id=e.user_id AND lower(n.email) IN (SELECT lower(value) FROM json_each(e.conversation_peers)) AND instr(lower(n.remark), ?) > 0))
-      ORDER BY e.create_time DESC,e.email_id DESC LIMIT 31`
+      ORDER BY c.latest_time DESC,c.latest_id DESC LIMIT 31`
 			)
 			.bind(
 				account.user_id,

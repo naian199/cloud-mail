@@ -1,3 +1,4 @@
+import {refreshSummaries} from '../init/conversation-summary.js';
 import {buildPushPayload} from '@block65/webcrypto-web-push';
 import {notificationDefaults,pushEndpoint,notificationContext,notificationPayload} from '../../../shared/notification-previews.mjs';
 import userContext from '../security/user-context';
@@ -12,17 +13,18 @@ export async function pushPreferences(env,userId){const row=await env.db.prepare
 export async function notificationCursor(env,userId){const mail=await env.db.prepare('SELECT coalesce(max(email_id),0) AS id FROM email WHERE user_id=? AND type=0').bind(userId).first();const room=await env.db.prepare(`SELECT coalesce(max(id),0) AS id FROM mail_room_message WHERE room_id IN (SELECT room_id FROM mail_room_member WHERE user_id=? AND status='joined')`).bind(userId).first();return {mail:mail.id,room:room.id};}
 // Count independently of push preferences and delivery cursors: a read in any tab must clear the badge.
 export async function unreadSummary(env,userId){
+ await refreshSummaries(env,userId);
  const rows=await env.db.batch([
-  env.db.prepare(`SELECT e.account_id AS accountId,
+  env.db.prepare(`SELECT s.account_id AS accountId,
    CASE WHEN json_array_length(e.conversation_peers)>0 AND NOT EXISTS(
     SELECT 1 FROM json_each(e.conversation_peers) peer WHERE NOT EXISTS(
      SELECT 1 FROM account pa JOIN user pu ON pu.user_id=pa.user_id
      WHERE pa.email=peer.value COLLATE NOCASE AND pa.is_del=0 AND pa.status=0 AND pu.is_del=0 AND pu.status=0)) THEN 'chat' ELSE 'external' END AS kind,
-   count(DISTINCT CASE WHEN coalesce(e.message_id,'')!='' THEN 'm:'||e.message_id ELSE 'i:'||e.email_id END) AS count
-   FROM email e JOIN account a ON a.account_id=e.account_id JOIN user u ON u.user_id=e.user_id
-   WHERE e.user_id=? AND e.type=0 AND e.is_del=0 AND e.unread=0 AND e.status!=6
-   AND coalesce(e.ingest_key,'') NOT LIKE 'legacy-chat:%' AND a.is_del=0 AND a.status=0 AND u.is_del=0 AND u.status=0
-   GROUP BY e.account_id,kind`).bind(userId),
+   sum(s.badge_unread) AS count
+   FROM mail_conversation_summary s CROSS JOIN email e ON e.email_id=s.latest_id
+   JOIN account a ON a.account_id=s.account_id JOIN user u ON u.user_id=s.user_id
+   WHERE s.user_id=? AND s.badge_unread>0 AND a.is_del=0 AND a.status=0 AND u.is_del=0 AND u.status=0
+   GROUP BY s.account_id,kind`).bind(userId),
   env.db.prepare(`SELECT r.kind,count(*) AS count FROM mail_room_message m
    JOIN mail_room_member member ON member.room_id=m.room_id AND member.user_id=? AND member.status='joined'
    JOIN mail_room r ON r.id=m.room_id JOIN user owner ON owner.user_id=r.owner_id AND owner.is_del=0 AND owner.status=0
