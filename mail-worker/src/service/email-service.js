@@ -91,7 +91,6 @@ const emailService = {
 		}
 
 		const filters = this.emailListFilters({ userId, accountId, type, allReceive, emailId, timeSort });
-		const countFilters = this.emailListFilters({ userId, accountId, type, allReceive, withCursor: false });
 		const columns = full ? emailListColumns : emailBriefColumns;
 
 		const query = orm(c)
@@ -121,15 +120,6 @@ const emailService = {
 
 		const listQuery = query.limit(size).all();
 
-		// Counting reads the whole mailbox, so only the first page asks; later pages keep that figure.
-		const totalQuery = emailId ? { total: null } : orm(c).select({ total: count() }).from(email)
-			.innerJoin(
-				account,
-				eq(account.accountId, email.accountId)
-			)
-			.where(and(...countFilters))
-			.get();
-
 		const latestEmailQuery = orm(c).select({
 			emailId: email.emailId,
 			accountId: email.accountId,
@@ -143,7 +133,7 @@ const emailService = {
 			))
 			.orderBy(desc(email.emailId)).limit(1).get();
 
-		let [list, totalRow, latestEmail] = await Promise.all([listQuery, totalQuery, latestEmailQuery]);
+		let [list, latestEmail] = await Promise.all([listQuery, latestEmailQuery]);
 
 		list = list.map(item => ({
 			...item,
@@ -164,7 +154,7 @@ const emailService = {
 			}
 		}
 
-		return { list, total: totalRow.total, latestEmail };
+		return { list, latestEmail };
 	},
 
 	toListText(item) {
@@ -181,7 +171,7 @@ const emailService = {
 		return list;
 	},
 
-	emailListFilters({ userId, accountId, type, allReceive, emailId, timeSort, withCursor = true }) {
+	emailListFilters({ userId, accountId, type, allReceive, emailId, timeSort }) {
 		const conditions = [
 			eq(email.userId, userId),
 			eq(email.type, type),
@@ -191,13 +181,13 @@ const emailService = {
 		if (!allReceive) {
 			conditions.push(eq(email.accountId, accountId));
 		}
-		if (withCursor && emailId) {
+		if (emailId) {
 			conditions.push(timeSort ? gt(email.emailId, emailId) : lt(email.emailId, emailId));
 		}
 		return conditions;
 	},
 
-	allEmailListFilters({ emailId, name, subject, accountEmail, userEmail, type, timeSort, withCursor = true }) {
+	allEmailListFilters({ emailId, name, subject, accountEmail, userEmail, type, timeSort }) {
 		const conditions = [];
 
 		if (type === 'send') {
@@ -237,7 +227,7 @@ const emailService = {
 			conditions.push(sql`${email.subject} COLLATE NOCASE LIKE ${subject + '%'}`);
 		}
 
-		if (withCursor && emailId) {
+		if (emailId) {
 			conditions.push(timeSort ? gt(email.emailId, emailId) : lt(email.emailId, emailId));
 		}
 
@@ -994,7 +984,6 @@ const emailService = {
 		full = full === 1;
 
 		const filters = this.allEmailListFilters({ emailId, name, subject, accountEmail, userEmail, type, timeSort });
-		const countFilters = this.allEmailListFilters({ emailId, name, subject, accountEmail, userEmail, type, timeSort, withCursor: false });
 		const columns = full ? emailListColumns : emailBriefColumns;
 
 		const query = orm(c).select({ ...columns, userEmail: user.email, chatRemoved:sql`EXISTS(SELECT 1 FROM mail_removed_message m WHERE m.email_id=${email.emailId})` })
@@ -1003,14 +992,6 @@ const emailService = {
 			.where(and(...filters));
 
 		// count 不搜用户时无需 join user
-		const queryCount = userEmail
-			? orm(c).select({ total: count() })
-				.from(email)
-				.leftJoin(user, eq(email.userId, user.userId))
-				.where(and(...countFilters))
-			: orm(c).select({ total: count() })
-				.from(email)
-				.where(and(...countFilters));
 
 		if (timeSort) {
 			query.orderBy(asc(email.emailId));
@@ -1019,8 +1000,6 @@ const emailService = {
 		}
 
 		const listQuery = query.limit(size).all();
-		// As in list(): count once, on the first page.
-		const totalQuery = emailId ? { total: null } : queryCount.get();
 		const latestEmailQuery = orm(c).select({
 			emailId: email.emailId,
 			accountId: email.accountId,
@@ -1029,7 +1008,7 @@ const emailService = {
 			.where(eq(email.type, emailConst.type.RECEIVE))
 			.orderBy(desc(email.emailId)).limit(1).get();
 
-		let [list, totalRow, latestEmail] = await Promise.all([listQuery, totalQuery, latestEmailQuery]);
+		let [list, latestEmail] = await Promise.all([listQuery, latestEmailQuery]);
 
 		if (full) {
 			await this.emailAddAtt(c, list, false);
@@ -1045,7 +1024,7 @@ const emailService = {
 			}
 		}
 
-		return { list: list, total: totalRow.total, latestEmail };
+		return { list: list, latestEmail };
 	},
 
 	async allEmailLatest(c, params) {

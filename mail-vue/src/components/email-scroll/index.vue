@@ -21,7 +21,6 @@
       </div>
 
       <div class="header-right">
-        <span class="email-count" v-if="total">{{ $t('emailCount', {total: total}) }}</span>
         <Icon v-if="showAccountIcon" class="more-icon icon" width="16" height="16" icon="akar-icons:dot-grid-fill"
               @click="changeAccountShow"/>
       </div>
@@ -179,7 +178,6 @@ const followLoading = ref(false);
 const noLoading = ref(false);
 const emailList = reactive([])
 const expandList = reactive([])
-const total = ref(0);
 const checkAll = ref(false);
 const isIndeterminate = ref(false);
 const scroll = ref(null)
@@ -211,8 +209,7 @@ defineExpose({
   emailList,
   firstLoad,
   latestEmail,
-  noLoading,
-  total
+  noLoading
 })
 
 onActivated(() => {
@@ -521,7 +518,6 @@ function addItem(email) {
       latestEmail.value = email
     }
 
-    total.value++
     return true;
   }
 
@@ -542,7 +538,6 @@ function addItem(email) {
     latestEmail.value = email
   }
 
-  total.value++
   return true;
 }
 
@@ -649,7 +644,6 @@ function getEmailList(refresh = false) {
     noLoading.value = data.list.length < queryParam.size;
     followLoading.value = data.list.length >= queryParam.size;
 
-    if (data.total != null) total.value = data.total;
   }).finally(() => {
     loading.value = false
     reqLock = false
@@ -1097,10 +1091,6 @@ function loadData() {
     height: 100%;
     color: var(--el-text-color-primary);;
 
-    .email-count {
-      white-space: nowrap;
-      margin-top: 6px;
-    }
   }
 
   .icon {
@@ -1126,10 +1116,6 @@ function loadData() {
     .header-right {
       align-items: center;
 
-      .email-count {
-        margin-top: 0;
-        font-size: 12px;
-      }
     }
 
     .more-icon {
