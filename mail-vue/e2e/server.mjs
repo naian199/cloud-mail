@@ -71,6 +71,10 @@ async function receive(from, subject, html) {
 
 async function seed() {
   await fetch(`${API}/init/${secret}`);
+  for (let i = 0; i < 100; i++) {
+    const step = await (await fetch(`${API}/init/conversation-summary`, { method: 'POST', headers: { 'X-Init-Secret': secret } })).json();
+    if (step.done) break;
+  }
   await post(`${API}/register`, { email: ADMIN, password: PASSWORD });
   await post(`${API}/register`, { email: PEER, password: PASSWORD });
   const admin = (await post(`${API}/login`, { email: ADMIN, password: PASSWORD })).token;

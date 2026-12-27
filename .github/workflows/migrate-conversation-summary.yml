@@ -1,0 +1,32 @@
+name: Migrate conversation summary
+
+# Manual only. Safe to stop and run again: it continues where it left off.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-conversation-summary
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CUSTOM_DOMAIN: e.naian.edu.kg
+      JWT_SECRET: ${{ secrets.JWT_SECRET || vars.JWT_SECRET }}
+    steps:
+      - name: Run bounded steps until done
+        run: |
+          for STEP in $(seq 1 2000); do
+            if ! BODY=$(curl -sS --fail --max-time 60 -X POST -H "X-Init-Secret: ${JWT_SECRET}" \
+                "https://${CUSTOM_DOMAIN}/api/init/conversation-summary"); then
+              echo "::error::Step $STEP failed. Run the workflow again to continue."
+              exit 1
+            fi
+            echo "step $STEP: $BODY"
+            case "$BODY" in *'"done":true'*) exit 0 ;; esac
+            sleep 1
+          done
+          echo "::warning::Not finished. Run the workflow again to continue."
+          exit 1
