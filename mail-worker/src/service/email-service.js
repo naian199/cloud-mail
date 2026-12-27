@@ -121,7 +121,8 @@ const emailService = {
 
 		const listQuery = query.limit(size).all();
 
-		const totalQuery = orm(c).select({ total: count() }).from(email)
+		// Counting reads the whole mailbox, so only the first page asks; later pages keep that figure.
+		const totalQuery = emailId ? { total: null } : orm(c).select({ total: count() }).from(email)
 			.innerJoin(
 				account,
 				eq(account.accountId, email.accountId)
@@ -1018,7 +1019,8 @@ const emailService = {
 		}
 
 		const listQuery = query.limit(size).all();
-		const totalQuery = queryCount.get();
+		// As in list(): count once, on the first page.
+		const totalQuery = emailId ? { total: null } : queryCount.get();
 		const latestEmailQuery = orm(c).select({
 			emailId: email.emailId,
 			accountId: email.accountId,
