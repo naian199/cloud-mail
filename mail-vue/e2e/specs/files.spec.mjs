@@ -54,3 +54,28 @@ test('a picture already seen is shown from this device, not downloaded again', a
   await expect(picture.last()).toBeVisible();
   expect(downloads).toEqual([]);
 });
+
+test('a large photo is made smaller before it is sent in an on-site chat', async ({ page }, testInfo) => {
+  const name = `photo-${testInfo.project.name}.jpg`;
+  await openFilesThread(page);
+  // A 3000 x 2000 noisy JPEG, the kind of size a phone camera produces.
+  const original = Buffer.from(await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 2000 });
+    const context = canvas.getContext('2d');
+    for (let x = 0; x < 3000; x += 10) for (let y = 0; y < 2000; y += 10) {
+      context.fillStyle = `hsl(${(x * 7 + y * 13) % 360} 80% ${30 + (x * y) % 40}%)`;
+      context.fillRect(x, y, 10, 10);
+    }
+    return canvas.toDataURL('image/jpeg', 1).split(',')[1];
+  }), 'base64');
+  expect(original.length).toBeGreaterThan(300 * 1024);
+  await page.locator('.composer .attach-label input[type=file]').setInputFiles({ name, mimeType: 'image/jpeg', buffer: original });
+  await expect(page.locator('.composer .chosen-file')).toContainText(name);
+  const request = page.waitForRequest((r) => /\/api\/mail-chat\/(send|instant)$/.test(r.url()));
+  await page.locator('.composer button[type=submit]').click();
+  const sent = (await request).postDataJSON().attachments[0];
+  expect(Buffer.from(sent.content, 'base64').length).toBeLessThan(original.length / 2);
+  const picture = page.locator(`.thread img[alt="${name}"]`).last();
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img) => Math.max(img.naturalWidth, img.naturalHeight))).toBe(2048);
+});

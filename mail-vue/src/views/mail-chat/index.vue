@@ -646,7 +646,9 @@ const {
   draftKey: () => draftKey.value,
   canAccept: () => active.value && canSend.value && !sending.value,
   selecting: () => selecting.value,
-  isStopped: () => stopped
+  isStopped: () => stopped,
+  // On-site chats only: mail to outside addresses keeps its attachments as they are.
+  shrinks: (draft) => category === 'internal' && !draft.startsWith('new:')
 });
 const listLoading = ref(true),
   // listLoaded: the list for this mailbox has loaded at least once, so an empty list is real.
