@@ -15,11 +15,12 @@ async function notify(message,localOnly=false){
  if(!localOnly&&!await notificationState('pushEnabled'))return;
  await applyBadge(message.userId,message.badge);
  const preferences=await notificationState('preferences');
- if(preferences&&(preferences.revision||0)>=(message.preferenceRevision||0)){if(!preferences.enabled||preferences.muted?.[message.context]||preferences[message.kind]===false)return;const generic=/^zh/.test(preferences.locale)?'收到新消息':'New message';if(preferences.preview==='none'){message={...message,title:'Cloud Mail',body:generic,icon:'/mail-brand-192.png'};}else if(preferences.preview==='sender')message={...message,body:generic};}
+ if(preferences&&(preferences.revision||0)>=(message.preferenceRevision||0)){if(!preferences.enabled||preferences.muted?.[message.context]||preferences[message.kind]===false)return;const generic=/^zh/.test(preferences.locale)?'收到新消息':'New message';if(message.kind!=='update'&&preferences.preview==='none'){message={...message,title:'Cloud Mail',body:generic,icon:'/mail-brand-192.png'};}else if(message.kind!=='update'&&preferences.preview==='sender')message={...message,body:generic};}
  const url=new URL(message.url,self.location.origin);if(url.origin!==self.location.origin||!['/mail-chat','/external-mail','/rooms'].includes(url.pathname))return;
  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
  const active=clients.find(client=>client.focused&&client.visibilityState==='visible');
  if(localOnly&&!active)return;
+ if(message.kind==='update'&&active)return;
  if(!await claimNotification(`${message.userId}:${message.id}`))return;
  if(active&&await ask(active,{type:'CLOUD_MAIL_NOTIFICATION',message}))return;
  if(localOnly){await releaseNotification(`${message.userId}:${message.id}`);return;}

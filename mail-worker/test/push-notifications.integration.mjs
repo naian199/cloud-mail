@@ -1,6 +1,7 @@
 import {webcrypto} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 const root=new URL(process.env.MAIL_CHAT_TEST_URL||'http://127.0.0.1:8787/');
@@ -39,4 +40,16 @@ await test('push settings, private previews, room isolation, privacy and device 
  for(let n=0;n<6;n++)await api('my/push/subscription',a,'DELETE',{endpoint:subscription.endpoint+'-'+n});
  const revision=(await api('my/push/config',b)).data.preferences.revision;await api('my/push/preferences',b,'PUT',{preview:'sender'});assert.equal((await api('my/push/config',b)).data.preferences.revision,revision+1);
  assert.equal((await api('my/push/preferences',a,'PUT',{preview:'invalid'})).code,400);
+});
+
+await test('the deploy update notice needs the secret, is sent once per version and skips users who turned notifications off', {timeout:60000},async()=>{
+ const secret=readFileSync(new URL('../wrangler-dev.toml',import.meta.url),'utf8').match(/^jwt_secret = "(.*)"$/m)[1];
+ const notice=async(version,key=secret)=>{const response=await fetch(new URL('api/init/update-notice?version='+version,root),{method:'POST',headers:{'X-Init-Secret':key}});return {status:response.status,data:response.ok?await response.json():null};};
+ const version=randomBytes(20).toString('hex');
+ assert.equal((await notice(version,'wrong')).status,403);assert.equal((await notice('not-a-version')).status,400);
+ const a=await user();const key=await webcrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+ const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/local-test-'+randomUUID(),keys:{p256dh:Buffer.from(await webcrypto.subtle.exportKey('raw',key.publicKey)).toString('base64url'),auth:randomBytes(16).toString('base64url')}};
+ await api('my/push/preferences',a,'PUT',{enabled:false});assert.equal((await api('my/push/subscription',a,'POST',{subscription})).code,200);
+ assert.deepEqual((await notice(version)).data,{sent:0,failed:0,next:''});assert.deepEqual((await notice(version)).data,{sent:0,failed:0,next:''});
+ await api('my/push/subscription',a,'DELETE',{endpoint:subscription.endpoint});
 });
