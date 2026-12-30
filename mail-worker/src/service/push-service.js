@@ -71,6 +71,30 @@ export async function sendUserPush(env,userId,cursor){
  if(failed)throw Error('Web Push retry required');
  return collected.cursor;
 }
+// Tells every subscribed device that a new version is online, once per version. Sent in small
+// batches because one request may only make a limited number of outgoing calls: call again with
+// the returned `next` until it is empty.
+export async function sendUpdateNotice(env,version,after=''){
+ if(!after){if(await env.kv.get('update-notice')===version)return {sent:0,failed:0,next:''};await env.kv.put('update-notice',version);}
+ const rows=(await env.db.prepare(`SELECT s.id,s.user_id AS userId,s.endpoint,s.p256dh,s.auth,p.config FROM mail_push_subscription s
+  JOIN user u ON u.user_id=s.user_id AND u.is_del=0 AND u.status=0 LEFT JOIN mail_push_preference p ON p.user_id=s.user_id
+  WHERE s.id>? ORDER BY s.id LIMIT 20`).bind(after).all()).results;
+ let sent=0,failed=0;
+ const keys=rows.length?await pushKeys(env):null;
+ for(const row of rows){
+  const prefs={...notificationDefaults,...(row.config?JSON.parse(row.config):{})};
+  if(!prefs.enabled||!pushEndpoint(row.endpoint))continue;
+  const zh=/^zh/.test(prefs.locale);
+  const message={id:`update:${version}`,userId:row.userId,preferenceRevision:prefs.revision||0,kind:'update',context:'update',title:zh?'Cloud Mail 已更新':'Cloud Mail was updated',body:zh?'有新版本，点击打开。':'A new version is available. Tap to open.',icon:'/mail-brand-192.png',tag:'cloud-mail:update',url:'/mail-chat',created:Date.now()};
+  try{
+   const payload=await buildPushPayload({data:JSON.stringify(message),options:{ttl:86400,urgency:'normal',topic:'app-update'}},{endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}},keys);
+   const response=await fetch(row.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(10000)});
+   if([404,410].includes(response.status))await env.db.prepare('DELETE FROM mail_push_subscription WHERE id=?').bind(row.id).run();
+   if(response.ok)sent++;else failed++;
+  }catch{failed++;}
+ }
+ return {sent,failed,next:rows.length===20?rows.at(-1).id:''};
+}
 export default {
  async config(c){const keys=await pushKeys(c.env);const userId=userContext.getUserId(c),devices=(await c.env.db.prepare('SELECT id FROM mail_push_subscription WHERE user_id=?').bind(userId).all()).results.map(row=>row.id);return {userId,devices,publicKey:keys.publicKey,preferences:await pushPreferences(c.env,userId)};},
  async save(c,params){if(!params||typeof params!=='object'||Array.isArray(params))fail();const patch={};for(const key of ['enabled','private','external','group','channel'])if(key in params){if(typeof params[key]!=='boolean')fail();patch[key]=params[key];}if('preview'in params){if(!['full','sender','none'].includes(params.preview))fail();patch.preview=params.preview;}if('locale'in params){if(typeof params.locale!=='string'||!/^[a-zA-Z-]{2,16}$/.test(params.locale))fail();patch.locale=params.locale;}

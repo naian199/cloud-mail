@@ -23,6 +23,7 @@ test('service worker deduplicates notifications, respects account/privacy identi
  await notify({...message,userId:2});assert.equal(shown.length,0);await notify(message);await notify(message);assert.equal(shown.length,1);
  state.set('preferences',{enabled:true,preview:'none'});await notify({...message,id:'mail:2'});assert.equal(shown[1].title,'Cloud Mail');assert.notEqual(shown[1].body,'secret');
  await notify({...message,id:'mail:3'},true);assert.equal(shown.length,2);assert(!seen.has('1:mail:3'));
+ await notify({...message,id:'update:1',kind:'update',title:'Updated',body:'new version'});assert.equal(shown.at(-1).title,'Updated');assert.equal(shown.at(-1).body,'new version');shown.pop();
  state.set('user',null);await notify({...message,id:'mail:4'});assert.equal(shown.length,2);
  state.set('user',1);scope.clients.matchAll=async()=>[{focused:true,visibilityState:'visible',postMessage:(_data,ports)=>{ports[0].postMessage({handled:true});ports[0].close();}}];await notify({...message,id:'mail:5'});assert.equal(shown.length,2);
  const navigated=[];scope.clients.matchAll=async()=>[{url:'https://e.naian.edu.kg/mail-chat',navigate:async url=>navigated.push(url),focus:async()=>{}}];let job;listeners.notificationclick({notification:{close(){},data:{url:'/rooms?room=test',userId:1}},waitUntil:value=>job=value});await job;assert.equal(navigated[0],'https://e.naian.edu.kg/rooms?room=test');

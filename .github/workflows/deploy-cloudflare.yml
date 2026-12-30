@@ -302,6 +302,23 @@ jobs:
           export DEPLOY_URL="${DEPLOY_URL:-$WORKER_DEPLOY_URL}"
           python3 mail-worker/scripts/check-deployment.py
 
+      # Tells subscribed devices about the new version. A failure here does not fail the deploy.
+      - name: 🔔 推送更新通知 / Send update notification
+        continue-on-error: true
+        env:
+          WORKER_DEPLOY_URL: ${{ steps.deploy.outputs.worker_url }}
+        run: |
+          WORKER_URL="${CUSTOM_DOMAIN:+https://$CUSTOM_DOMAIN}"
+          WORKER_URL="${WORKER_URL:-$WORKER_DEPLOY_URL}"
+          AFTER=""
+          for BATCH in $(seq 1 50); do
+            RESULT=$(curl -sfS --max-time 90 -X POST -H "X-Init-Secret: ${JWT_SECRET}" \
+              "$WORKER_URL/api/init/update-notice?version=${GITHUB_SHA}&after=${AFTER}")
+            echo "$RESULT"
+            AFTER=$(jq -r .next <<< "$RESULT")
+            [ -z "$AFTER" ] && break
+          done
+
       - name: 🗑️ 删除运行记录 / Delete workflow runs
         uses: GitRML/delete-workflow-runs@main
         continue-on-error: true
