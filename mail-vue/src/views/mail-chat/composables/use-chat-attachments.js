@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { fileToBase64 } from '@/utils/file-utils';
+import { shrinkPhoto } from '@/utils/photo-shrink';
 
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -13,7 +14,8 @@ const MAX_BYTES = 10 * 1024 * 1024;
 //   isStopped(): whether the view has been torn down.
 //   takeLarge(files, draft): optional; hands files big enough for large-attachment storage over to it
 //     and returns the rest, so a big file picked with the ordinary button still goes through.
-export function useChatAttachments({ t, draftKey, canAccept, selecting, isStopped, takeLarge = files => files }) {
+//   shrinks(draft): whether photos for this draft are made smaller before sending.
+export function useChatAttachments({ t, draftKey, canAccept, selecting, isStopped, takeLarge = files => files, shrinks = () => false }) {
   // files[draft] holds encoded attachments; fileReads[draft] counts files still being read.
   const files = reactive({});
   const fileReads = reactive({});
@@ -58,15 +60,21 @@ export function useChatAttachments({ t, draftKey, canAccept, selecting, isStoppe
     // Voice notes and stickers stay on this site's storage so they play and show inline.
     const chosen = event.ordinary ? picked : await takeLarge(picked, current);
     if (!chosen.length) return;
-    const existing = files[current] || [], pending = fileReads[current] || { count: 0, size: 0 };
-    const size = chosen.reduce((n, f) => n + f.size, 0);
-    if (existing.length + pending.count + chosen.length > MAX_FILES ||
-        existing.reduce((n, f) => n + f.size, 0) + pending.size + size > MAX_BYTES) {
-      ElMessage.error(t('mailChatFileLimit')); return;
-    }
-    fileReads[current] = { count: pending.count + chosen.length, size: pending.size + size };
+    const pending = fileReads[current] || { count: 0, size: 0 };
+    const tooMany = () => (files[current]?.length || 0) + (fileReads[current]?.count || 0) > MAX_FILES;
+    if ((files[current]?.length || 0) + pending.count + chosen.length > MAX_FILES) { ElMessage.error(t('mailChatFileLimit')); return; }
+    // Counted before shrinking, so the message cannot be sent while a photo is still being prepared.
+    fileReads[current] = { count: pending.count + chosen.length, size: pending.size };
+    let reserved = 0;
     try {
-      const added = await Promise.all(chosen.map(async f => ({ filename: f.name, size: f.size,
+      const ready = shrinks(current) ? await Promise.all(chosen.map(shrinkPhoto)) : chosen;
+      const size = ready.reduce((n, f) => n + f.size, 0);
+      if (tooMany() || (files[current] || []).reduce((n, f) => n + f.size, 0) + fileReads[current].size + size > MAX_BYTES) {
+        ElMessage.error(t('mailChatFileLimit')); return;
+      }
+      fileReads[current].size += size;
+      reserved = size;
+      const added = await Promise.all(ready.map(async f => ({ filename: f.name, size: f.size,
         contentType: /\.tgs$/i.test(f.name) ? 'application/x-tgsticker' : f.type || 'application/octet-stream',
         content: await fileToBase64(f) })));
       if (!isStopped()) files[current] = [...(files[current] || []), ...added];
@@ -74,7 +82,7 @@ export function useChatAttachments({ t, draftKey, canAccept, selecting, isStoppe
     finally {
       const remaining = fileReads[current];
       if (remaining) {
-        remaining.count -= chosen.length; remaining.size -= size;
+        remaining.count -= chosen.length; remaining.size -= reserved;
         if (!remaining.count) delete fileReads[current];
       }
     }
