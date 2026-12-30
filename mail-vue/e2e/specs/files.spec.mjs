@@ -36,3 +36,21 @@ test('a file chosen in an internal chat is an ordinary attachment, not a cloud u
   expect((await (await sent).json()).code).toBe(200);
   expect(cloud).toEqual([]);
 });
+
+test('a picture already seen is shown from this device, not downloaded again', async ({ page }, testInfo) => {
+  const name = `cached-${testInfo.project.name}-${Date.now()}.png`;
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEKwAAAABJRU5ErkJggg==', 'base64');
+  const downloads = [];
+  page.on('request', (request) => { if (/\/api\/mail-chat\/attachment\/\d+/.test(request.url())) downloads.push(request.url()); });
+  await openFilesThread(page);
+  await page.locator('.composer .attach-label input[type=file]').setInputFiles({ name, mimeType: 'image/png', buffer: png });
+  await expect(page.locator('.composer .chosen-file')).toContainText(name);
+  await page.locator('.composer button[type=submit]').click();
+  const picture = page.locator(`.thread img[alt="${name}"]`);
+  await expect(picture.last()).toBeVisible();
+  downloads.length = 0;
+  // The address keeps the open conversation.
+  await page.reload();
+  await expect(picture.last()).toBeVisible();
+  expect(downloads).toEqual([]);
+});

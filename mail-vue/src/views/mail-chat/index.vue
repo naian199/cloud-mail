@@ -236,7 +236,7 @@
                 <el-button
                   v-else-if="imageErrors[image.attId]"
                   text
-                  @click="loadImage(image.attId)"
+                  @click="loadImage(image, true)"
                   >{{ t('mailChatImageRetry') }}</el-button
                 >
                 <span v-else class="brand-loading-status" role="status"><BrandLoading :size="40" />{{ t('mailChatImageLoading') }}</span>
@@ -820,13 +820,37 @@ watch(mediaItems, items => { if (mediaId.value && !items.some(item => item.id ==
 watch(messages, rows => { const ids = new Set(rows.map(row => row.emailId)); selectedIds.value = new Set([...selectedIds.value].filter(id => ids.has(id))); });
 const imageUrls = reactive({}),
   imageErrors = reactive({});
-const imageRequests = new Set();
-async function loadImage(id) {
-  if (imageUrls[id] || imageRequests.has(id)) return;
+const imageRequests = new Set(), imageQueue = [];
+let imagesLoading = 0;
+const shownImage = (id) => messages.value.some(row => row.images?.some(image => image.attId === id));
+// A few at a time, so the pictures on screen are not slowed down by the whole history.
+function loadImage(image, urgent = false) {
+  const id = image.attId;
+  if (imageUrls[id]) return;
+  if (urgent) {
+    const waiting = imageQueue.findIndex(item => item.image.attId === id);
+    if (waiting >= 0) imageQueue.unshift(...imageQueue.splice(waiting, 1));
+  }
+  if (imageRequests.has(id)) return nextImage();
   imageRequests.add(id);
   delete imageErrors[id];
+  imageQueue[urgent ? 'unshift' : 'push']({ image, account: accountId.value });
+  nextImage();
+}
+function nextImage() {
+  while (imagesLoading < 3 && imageQueue.length) {
+    const { image, account } = imageQueue.shift();
+    // Left the conversation before its turn.
+    if (stopped || !shownImage(image.attId)) { imageRequests.delete(image.attId); continue; }
+    imagesLoading++;
+    fetchImage(image, account).finally(() => { imagesLoading--; imageRequests.delete(image.attId); nextImage(); });
+  }
+}
+async function fetchImage(image, account) {
+  const id = image.attId;
   try {
-    const blob = await mailAttachment(id);
+    // Kept on this device like videos, so a picture already seen appears without downloading again.
+    const blob = await cachedMediaBlob(mediaCacheKey(user.user.userId, account, image), options => mailAttachment(id, options));
     const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
     // Sniff raster formats; never display active SVG/HTML from an attachment.
     const mime =
@@ -841,11 +865,9 @@ async function loadImage(id) {
               ? 'image/webp'
               : '';
     if (!mime) throw new Error('Invalid image');
-    if (!stopped && messages.value.some(row => row.images?.some(image => image.attId === id))) imageUrls[id] = URL.createObjectURL(new Blob([blob], { type: mime }));
+    if (!stopped && shownImage(id)) imageUrls[id] = URL.createObjectURL(new Blob([blob], { type: mime }));
   } catch {
     if (!stopped) imageErrors[id] = true;
-  } finally {
-    imageRequests.delete(id);
   }
 }
 const imageAspects = reactive({});
@@ -863,8 +885,9 @@ function imageLoaded() {
 }
 // Rows are replaced, never edited in place, so a shallow watch sees every new image.
 watch(messages, (rows) => {
-  for (const row of rows)
-    for (const image of row.images || []) if (image.attId) loadImage(image.attId);
+  // Newest first: that is what is on screen.
+  for (const row of [...rows].reverse())
+    for (const image of row.images || []) if (image.attId) loadImage(image);
 });
 const pendingRequests = new Map();
 const readThrough = new Map();
