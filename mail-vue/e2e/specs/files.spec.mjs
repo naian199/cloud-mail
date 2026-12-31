@@ -79,3 +79,13 @@ test('a large photo is made smaller before it is sent in an on-site chat', async
   await expect(picture).toBeVisible();
   await expect.poll(() => picture.evaluate((img) => Math.max(img.naturalWidth, img.naturalHeight))).toBe(2048);
 });
+
+test('typing vvdebug shows the screen sizes without sending it, and again hides them', async ({ page }) => {
+  await openFilesThread(page);
+  const input = page.locator('.composer textarea');
+  await input.fill('vvdebug');
+  await expect(page.locator('#viewport-debug')).toContainText('visual ');
+  await expect(input).toHaveValue('');
+  await input.fill('vvdebug');
+  await expect(page.locator('#viewport-debug')).toHaveCount(0);
+});
