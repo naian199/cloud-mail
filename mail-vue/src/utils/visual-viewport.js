@@ -6,9 +6,15 @@ export function installVisualViewport(win = window) {
     frame = 0;
     const viewport = win.visualViewport;
     if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
-    root.style.setProperty('--app-viewport-height', `${viewport?.height || win.innerHeight}px`);
-    root.style.setProperty('--app-viewport-top', `${viewport?.offsetTop || 0}px`);
     const editing = doc.activeElement?.matches('input,textarea,[contenteditable="true"]');
+    let height = viewport?.height || win.innerHeight;
+    // Seen on an 844pt iPhone with a third-party keyboard: Safari reported 169pt visible when about
+    // twice that was, squeezing the chat to the top. No keyboard leaves less than 38% in portrait.
+    if (editing && /iPhone/.test(win.navigator?.userAgent) && win.innerWidth <= win.screen.width) {
+      height = Math.max(height, Math.round(win.screen.height * 0.38));
+    }
+    root.style.setProperty('--app-viewport-height', `${height}px`);
+    root.style.setProperty('--app-viewport-top', `${viewport?.offsetTop || 0}px`);
     root.classList.toggle('mobile-keyboard-open', !!editing && win.matchMedia('(any-pointer: coarse)').matches &&
       win.innerHeight - (viewport?.height || win.innerHeight) > 120);
   }
