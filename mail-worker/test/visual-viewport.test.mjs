@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installVisualViewport } from '../../mail-vue/src/utils/visual-viewport.js';
 function fixture(withViewport=true) {
- const values=new Map(),classes=new Set(),callbacks=new Map();let next=0;
+ const values=new Map(),classes=new Set(),callbacks=new Map();let next=0;const timers=new Map();
  const doc=Object.assign(new EventTarget(),{activeElement:{matches:()=>false},documentElement:{style:{setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)},classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),remove:k=>classes.delete(k)}}});
  const viewport=withViewport?Object.assign(new EventTarget(),{height:800,offsetTop:0,scale:1}):null;
- const win=Object.assign(new EventTarget(),{document:doc,innerHeight:800,visualViewport:viewport,matchMedia:()=>({matches:true}),requestAnimationFrame:callback=>{callbacks.set(++next,callback);return next;},cancelAnimationFrame:id=>callbacks.delete(id)});
+ const win=Object.assign(new EventTarget(),{document:doc,innerHeight:800,visualViewport:viewport,matchMedia:()=>({matches:true}),requestAnimationFrame:callback=>{callbacks.set(++next,callback);return next;},cancelAnimationFrame:id=>callbacks.delete(id),setTimeout:callback=>{timers.set(++next,callback);return next;},clearTimeout:id=>timers.delete(id)});
  const flush=()=>{for(const [id,callback] of [...callbacks]){callbacks.delete(id);callback();}};
- return {win,doc,viewport,values,classes,callbacks,flush};
+ const settle=()=>{for(const [id,callback] of [...timers]){timers.delete(id);callback();}};
+ return {win,doc,viewport,values,classes,callbacks,flush,timers,settle};
 }
 test('visible viewport is shared with dialogs, coalesced, and restored after keyboard dismissal',()=>{
  const f=fixture(),stop=installVisualViewport(f.win);
@@ -23,4 +24,12 @@ test('visible viewport is shared with dialogs, coalesced, and restored after key
 test('browsers without VisualViewport use their window height without inventing a keyboard state',()=>{
  const f=fixture(false),stop=installVisualViewport(f.win);assert.equal(f.values.get('--app-viewport-height'),'800px');
  f.win.innerHeight=430;f.win.dispatchEvent(new Event('resize'));f.flush();assert.equal(f.values.get('--app-viewport-height'),'430px');assert(!f.classes.has('mobile-keyboard-open'));stop();
+});
+test('a height reported while the keyboard is still moving is corrected without another event',()=>{
+ const f=fixture(),stop=installVisualViewport(f.win);
+ f.doc.activeElement={matches:()=>true};f.viewport.height=230;f.doc.dispatchEvent(new Event('focusin'));f.flush();
+ assert.equal(f.values.get('--app-viewport-height'),'230px');
+ f.viewport.height=450;f.settle();assert.equal(f.values.get('--app-viewport-height'),'450px');
+ f.viewport.dispatchEvent(new Event('resize'));f.viewport.dispatchEvent(new Event('resize'));assert.equal(f.timers.size,4);
+ stop();assert.equal(f.timers.size,0);
 });
