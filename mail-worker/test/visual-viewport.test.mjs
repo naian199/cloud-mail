@@ -33,3 +33,11 @@ test('a height reported while the keyboard is still moving is corrected without 
  f.viewport.dispatchEvent(new Event('resize'));f.viewport.dispatchEvent(new Event('resize'));assert.equal(f.timers.size,4);
  stop();assert.equal(f.timers.size,0);
 });
+test('an iPhone that reports an impossibly small height keeps the chat usable',()=>{
+ const f=fixture();Object.assign(f.win,{navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)'},innerWidth:390,screen:{width:390,height:844}});
+ const stop=installVisualViewport(f.win),height=()=>f.values.get('--app-viewport-height'),report=(value)=>{f.viewport.height=value;f.viewport.dispatchEvent(new Event('resize'));f.flush();};
+ f.doc.activeElement={matches:()=>true};report(169);assert.equal(height(),'321px');assert(f.classes.has('mobile-keyboard-open'));
+ report(420);assert.equal(height(),'420px');
+ f.win.innerWidth=844;report(169);assert.equal(height(),'169px');
+ f.win.innerWidth=390;f.doc.activeElement={matches:()=>false};report(169);assert.equal(height(),'169px');stop();
+});
